@@ -1,1 +1,1176 @@
 
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nurse Note ไตเทียม</title>
+<meta name="description" content="ระบบช่วยเขียน Nurse Note แบบ Focus Charting (A I E) สำหรับหน่วยไตเทียม">
+<meta name="theme-color" content="#E4F2F3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23D4415B'/%3E%3Cstop offset='1' stop-color='%232E6BD8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M9 22V10h3l4 6 4-6h3v12' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#13283B; --muted:#52687C; --faint:#7C8FA1;
+  --page:#E4F2F3;
+  --glass:rgba(255,255,255,.50); --glass2:rgba(255,255,255,.76); --glass3:rgba(255,255,255,.32);
+  --stroke:rgba(255,255,255,.85); --line:rgba(19,40,59,.12);
+  --art:#D4415B; --ven:#2E6BD8;
+  --hd:#0A8794; --on:#2E6BD8; --off:#B9620E; --rrt:#23845A;
+  --acc:var(--hd); --onacc:#fff;
+  --c1:#D4415B; --c2:#2E6BD8; --c3:#B87A06; --c4:#23845A;
+  --good:#23945F; --mid:#E0A100; --low:#D9485F;
+  --shadow:0 24px 48px -28px rgba(19,40,59,.45);
+  --r-lg:26px; --r-md:16px; --r-sm:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ink:#E6F0F7; --muted:#A9BBCB; --faint:#7F93A6; --page:#0C1A26;
+    --glass:rgba(22,40,58,.55); --glass2:rgba(30,52,74,.80); --glass3:rgba(22,40,58,.38);
+    --stroke:rgba(255,255,255,.10); --line:rgba(230,240,247,.13);
+    --art:#EF6A81; --ven:#6E9BF0;
+    --hd:#3CC3CE; --on:#7EA6F2; --off:#EBA35A; --rrt:#55C690; --onacc:#071C24;
+    --c1:#F07C90; --c2:#7EA6F2; --c3:#E9B949; --c4:#55C690;
+    --shadow:0 24px 48px -28px rgba(0,0,0,.75);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;overflow-x:clip;font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.6;color:var(--ink);background:var(--page)}
+body[data-cat="HD"]{--acc:var(--hd)}
+body[data-cat="ON"]{--acc:var(--on)}
+body[data-cat="OFF"]{--acc:var(--off)}
+body[data-cat="RRT"]{--acc:var(--rrt)}
+
+/* background */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg span{position:absolute;border-radius:50%;filter:blur(72px);opacity:.6}
+.b1{width:46vmax;height:46vmax;left:-14vmax;top:-18vmax;background:radial-gradient(circle,#F6AFBC,transparent 68%)}
+.b2{width:54vmax;height:54vmax;right:-20vmax;bottom:-22vmax;background:radial-gradient(circle,#A6C2F6,transparent 68%)}
+.b3{width:40vmax;height:40vmax;left:32%;top:26%;background:radial-gradient(circle,#9EE0E3,transparent 68%)}
+@media (prefers-color-scheme:dark){.bg span{opacity:.22}}
+
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--stroke);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),var(--shadow)}
+@media (prefers-color-scheme:dark){.glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),var(--shadow)}}
+
+.wrap{max-width:900px;margin:0 auto;padding:18px 16px 130px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;min-width:0}
+.logo{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--art),var(--ven));color:#fff;box-shadow:0 8px 18px -10px var(--ven)}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.2}
+.top-actions{display:flex;gap:8px}
+
+button{font:inherit;color:inherit}
+.btn{font-weight:600;border-radius:999px;padding:9px 18px;min-height:44px;border:1px solid var(--stroke);background:var(--glass2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .12s ease,background .15s ease}
+.btn:active{transform:scale(.98)}
+a.btn{text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--acc);color:var(--onacc);border-color:transparent;box-shadow:0 12px 24px -14px var(--acc)}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:2px}
+
+/* home */
+.hero{padding:26px 4px 22px}
+.today{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted)}
+.today b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.hero h1{font-size:clamp(30px,6.2vw,48px);line-height:1.18;letter-spacing:-.012em;margin:16px 0 10px;font-weight:700;max-width:16ch}
+.hero p{margin:0;color:var(--muted);max-width:52ch;font-size:16.5px}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cat{--c:var(--hd);text-align:left;display:flex;flex-direction:column;gap:6px;padding:22px 22px 20px;min-height:208px;border-radius:var(--r-lg);cursor:pointer;position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.cat:hover{transform:translateY(-3px)}
+.cat::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.cat .ab{font-size:40px;font-weight:700;line-height:1.05;color:var(--c);letter-spacing:-.01em}
+.cat .ic{position:absolute;right:18px;top:18px;width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.cat .th{font-weight:600;font-size:18.5px;margin-top:4px}
+.cat .ds{color:var(--muted);font-size:14.5px;line-height:1.55;max-width:36ch}
+.cat .ct{margin-top:auto;padding-top:10px;font-size:13.5px;font-weight:600;color:var(--c)}
+.note-foot{margin:22px 4px 0;color:var(--muted);font-size:13.5px;max-width:70ch}
+
+/* ปุ่มแบบประเมิน 4C */
+.link4c{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;font-weight:600;font-size:14.5px;color:#fff;text-decoration:none;white-space:nowrap;background:linear-gradient(120deg,var(--art),var(--ven));box-shadow:0 12px 26px -14px var(--ven),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s ease}
+.link4c:hover{transform:translateY(-1px)}
+.link4c .short{display:none}
+@media (max-width:600px){.link4c .full{display:none}.link4c .short{display:inline}.link4c{padding:8px 13px}}
+
+/* เกณฑ์การประเมิน */
+.crit{margin:0 0 14px;border-radius:var(--r-lg);padding:18px 20px}
+.crit-h{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.crit-ic{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#F2B440,#E07B39);box-shadow:0 10px 20px -12px #E07B39}
+.crit-h h2{margin:0;font-size:18px;line-height:1.35}
+.crit-h p{margin:0;color:var(--muted);font-size:14px}
+.crit-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+@media (max-width:720px){.crit-grid{grid-template-columns:1fr}}
+.lbl2{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.scores{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.sc{display:flex;align-items:center;gap:10px;font-size:14.5px;line-height:1.4}
+.sc b{flex:none;min-width:38px;height:30px;padding:0 8px;border-radius:10px;display:grid;place-items:center;font-size:14px;color:#fff}
+.sc .s2{background:var(--good)} .sc .s1{background:var(--mid);color:#3A2A00} .sc .s0{background:var(--low)} .sc .sna{background:color-mix(in srgb,var(--ink) 45%,transparent)}
+.band{display:flex;height:14px;border-radius:999px;overflow:hidden;gap:3px}
+.band span{display:block;height:100%}
+.b-r{background:var(--low)} .b-a{background:var(--mid)} .b-g{background:var(--good)}
+.ticks{position:relative;height:18px;margin:3px 4px 6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none} .ticks span:last-child{transform:translateX(-100%)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14.5px}
+.legend li{display:flex;align-items:center;gap:8px;line-height:1.4}
+.legend i{flex:none;width:12px;height:12px;border-radius:4px}
+.legend b{font-variant-numeric:tabular-nums}
+
+/* เช็กลิสต์ 4C */
+.ck{margin-top:26px}
+.alert{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;margin-bottom:14px}
+.alert>div{flex:1;min-width:0}
+.alert>div>b{display:block;font-size:16.5px;line-height:1.4}
+.alert>div>span{display:block;color:var(--muted);font-size:14px;line-height:1.5}
+.bell{flex:none;position:relative;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#F2B440,#E2574C);box-shadow:0 10px 22px -12px #E2574C}
+.bell svg{transform-origin:50% 15%;animation:ring 1.4s ease .8s 2}
+.bell .dot{position:absolute;top:8px;right:9px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #E2574C}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(16deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(10deg)}40%{transform:rotate(-8deg)}50%{transform:rotate(4deg)}}
+@media (max-width:600px){.alert{flex-wrap:wrap}.alert .btn{width:100%}}
+.ck-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:720px){.ck-grid{grid-template-columns:1fr}}
+.cc{border-radius:var(--r-lg);padding:16px 16px 10px}
+.cc-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.cc-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent)}
+.cc-tag{display:inline-block;font-size:12px;font-weight:700;color:var(--k);line-height:1}
+.cc-h h3{margin:2px 0 0;font-size:17px;line-height:1.3}
+.cc-h h3 small{font-weight:500;color:var(--muted);font-size:13.5px}
+.cc-n{margin-left:auto;flex:none;font-size:12.5px;font-weight:600;color:var(--k);padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--k) 12%,transparent)}
+.cc-list{list-style:none;margin:0;padding:0}
+.cc-list li{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
+.cc-list li:first-child{border-top:0}
+.cc-list .no{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--k);background:color-mix(in srgb,var(--k) 13%,transparent);margin-top:1px;font-variant-numeric:tabular-nums}
+.cc-list b{display:block;font-size:15px;font-weight:600;line-height:1.45}
+.cc-list div>span{display:block;font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:2px}
+
+/* stepper — the blood line */
+.line{--nw:84px;position:relative;padding:14px 10px 8px;margin:0 0 14px;border-radius:var(--r-lg)}
+.tube{position:absolute;left:calc(10px + var(--nw) / 2);right:calc(10px + var(--nw) / 2);top:27px;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.flow{position:absolute;inset:0;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 6px,transparent 6px 20px),linear-gradient(90deg,var(--art),var(--ven));background-size:40px 100%,100% 100%;clip-path:inset(0 var(--rest,100%) 0 0);transition:clip-path .5s ease;animation:flow 1.2s linear infinite}
+@keyframes flow{to{background-position:40px 0,0 0}}
+.nodes{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;position:relative}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;width:var(--nw);font-size:12.5px;color:var(--muted);text-align:center;line-height:1.3;background:none;border:0;padding:0;cursor:default}
+.node[data-act]{cursor:pointer}
+.dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--glass2);border:2px solid var(--line);color:var(--muted);transition:all .25s ease}
+.node.done .dot{background:var(--nc);border-color:var(--nc);color:#fff}
+.node.cur .dot{border-color:var(--nc);color:var(--nc);background:var(--glass2);box-shadow:0 0 0 5px color-mix(in srgb,var(--nc) 20%,transparent)}
+.node.cur .lb{color:var(--ink);font-weight:600}
+@media (max-width:560px){.line{--nw:40px;padding-bottom:30px}.node .lb{display:none}.node.cur .lb{display:block;position:absolute;top:38px;white-space:nowrap}.nodes li:first-child .node.cur .lb{left:0}.nodes li:last-child .node.cur .lb{right:0}}
+
+.panel{border-radius:var(--r-lg);padding:22px}
+.head{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.letter{flex:none;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px;font-weight:700;color:var(--onacc);background:var(--acc)}
+.head h2{margin:0;font-size:22px;line-height:1.3;font-weight:700}
+.head p{margin:2px 0 0;color:var(--muted);font-size:14.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent)}
+
+/* focus options */
+.grp{margin:18px 2px 8px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.grp:first-of-type{margin-top:4px}
+.fopt{display:flex;gap:12px;align-items:flex-start;width:100%;padding:13px 15px;margin-bottom:9px;border-radius:var(--r-md);background:var(--glass3);border:1px solid var(--line);cursor:pointer;text-align:left;line-height:1.55;transition:background .15s ease,border-color .15s ease}
+.fopt:hover{background:var(--glass2)}
+.fopt.on{background:var(--glass2);border-color:var(--acc);box-shadow:0 10px 22px -16px var(--acc)}
+.badge{flex:none;width:26px;height:26px;margin-top:1px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--glass2)}
+.fopt.on .badge{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.addrow{display:flex;gap:8px;margin-top:12px}
+.addrow input{flex:1;min-width:0}
+.txt{font:inherit;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+.txt::placeholder{color:var(--faint)}
+
+/* items */
+.fsec{margin-top:22px}
+.fsec:first-of-type{margin-top:6px}
+.fhead{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.fnum{flex:none;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--acc);color:var(--onacc);margin-top:3px}
+.ftext{font-weight:600;font-size:16.5px;line-height:1.5}
+.count{margin-left:auto;flex:none;font-size:13px;color:var(--muted);margin-top:3px}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;margin-bottom:7px;border-radius:14px;background:var(--glass3);border:1px solid transparent;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.item:hover{background:var(--glass)}
+.item.on{background:var(--glass2);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+.cb{flex:none;appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:6px 0 0;border-radius:7px;border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);background:var(--glass2);cursor:pointer;display:grid;place-items:center}
+.cb:checked{background:var(--acc);border-color:var(--acc)}
+.cb:checked::after{content:"";width:6px;height:11px;border:solid var(--onacc);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.tpl{flex:1;min-width:0;line-height:2.15;font-size:15.5px;overflow-wrap:anywhere}
+.fld{font:inherit;font-size:15px;color:var(--ink);background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:8px;padding:1px 7px;margin:0 2px;min-height:30px;max-width:100%;vertical-align:baseline}
+@media (prefers-color-scheme:dark){.fld{background:rgba(8,20,32,.6)}}
+.fld::placeholder{color:var(--faint);opacity:.9}
+.fld:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+select.fld{padding-right:4px;cursor:pointer}
+.fld.opt{border-style:dashed}
+.tgl{display:inline-flex;align-items:center;gap:6px;padding:0 10px;margin:0 2px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--ink) 28%,transparent);background:var(--glass3);cursor:pointer;line-height:28px;font-size:14.5px;vertical-align:baseline}
+.tg{width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer}
+.tog.on .tgl{border-style:solid;border-color:var(--acc);color:var(--acc);font-weight:600}
+.tog:not(.on) .fld{opacity:.55}
+.fld.wide{width:100%;margin:0}
+.x{flex:none;width:32px;height:32px;margin-top:3px;border-radius:10px;border:1px solid var(--line);background:var(--glass2);cursor:pointer;font-size:18px;line-height:1;color:var(--muted)}
+.empty-sec{padding:12px 14px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);font-size:14.5px}
+
+/* signer */
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.two>*{min-width:0}
+.stack .txt{width:100%;max-width:100%}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.card{border-radius:20px;padding:18px;background:var(--glass3);border:1px solid var(--line)}
+.card h3{margin:0 0 10px;font-size:16px}
+.signer{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line);background:var(--glass2);cursor:pointer;text-align:left}
+.signer.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.signer .av{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.signer .nm{font-weight:600;line-height:1.3}
+.signer .ps{font-size:13.5px;color:var(--muted);line-height:1.3}
+.signer .x{margin:0 0 0 auto}
+.stack{display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:-4px}
+.clock{font-size:clamp(22px,6.4vw,27px);font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.clock small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+.switch{display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer;margin-top:12px}
+.switch input{width:20px;height:20px;accent-color:var(--acc)}
+.muted{color:var(--muted)}
+
+/* summary */
+.warn{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:14px;margin-bottom:12px;font-size:14.5px;background:color-mix(in srgb,#E8A100 14%,transparent);border:1px solid color-mix(in srgb,#E8A100 40%,transparent)}
+.paper{border-radius:22px;padding:22px 22px 18px;background:var(--glass2);border:1px solid var(--stroke)}
+.fb{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.fb .fl{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.fb .ftag{flex:none;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);margin-top:2px}
+.fb .ftx{font-weight:600;font-size:16.5px;line-height:1.5}
+.row{display:grid;grid-template-columns:30px 1fr;gap:10px;margin-top:8px;font-size:15.5px;line-height:1.7}
+.row .k{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:15px;background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--acc)}
+.row.none{color:var(--faint)}
+mark{background:color-mix(in srgb,#E8A100 30%,transparent);color:inherit;border-radius:4px;padding:0 3px}
+.sig{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 8px;font-weight:600;font-size:15.5px}
+.sig .t{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}
+textarea.txt{width:100%;min-height:340px;line-height:1.7;font-size:15px;resize:vertical}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+
+/* bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border-top:1px solid var(--stroke)}
+.bar-in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.bar-in .mid{flex:1;text-align:center;font-size:13.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:480px){.bar-in .mid{display:none}.bar-in .btn{padding:9px 14px}.bar-in .btn.primary{flex:1;min-width:0}}
+
+#toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--page);font-weight:500;font-size:14.5px;max-width:calc(100vw - 32px);text-align:center;transition:all .25s ease}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:640px){
+  .cats{grid-template-columns:1fr}
+  .cat{min-height:0}
+  .panel{padding:16px}
+  .paper{padding:16px}
+  .item{padding:9px 11px}
+  .wrap{padding-top:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   ข้อมูล: รูปแบบช่องกรอกในข้อความ
+   {120/80}      = ช่องกรอก (ตัวอย่างแสดงเป็นตัวจาง) — ถ้าไม่กรอกจะแสดง …
+   {?เพิ่มเติม}  = ช่องกรอกไม่บังคับ — ถ้าไม่กรอกจะตัดทิ้ง
+   {_}           = ช่องพิมพ์ข้อความอิสระ
+   {ก|ข|ค}       = ตัวเลือก
+   ========================================================= */
+const S = "{Rt. IJ|Lt. IJ|Rt. femoral|Lt. femoral|Rt. subclavian|Lt. subclavian}";
+const BLANK = "…";
+
+const L = {
+  dx:   "Known case {AKI|AKI on CKD|CKD stage 5|CKD stage 5 on HD|ESRD on maintenance HD|CKD stage 4} {?โรคร่วม เช่น DM, HT}",
+  io:   "Intake {1,500} ml, Output {500} ml ({8 hr|24 hr})",
+  avf:  "HD via {AVF|AVG} {Lt.|Rt.} {forearm|upper arm} คลำได้ thrill {ชัดเจน|เบา|ไม่ได้} ฟังได้ bruit {ชัดเจน|เบา|ไม่ได้}",
+  cath: "HD via {DLC|Permcath} " + S + " วันที่ {5} ของการคาสาย exit site {ไม่บวมแดง ไม่มีหนอง|บวมแดง|มีหนอง|มีเลือดซึม}",
+  gcs:  "รู้สึกตัว{ดี|ซึม|สับสน} GCS {E4V5M6}",
+  vs:   "V/S: BT {37.0} °C, BP {120/80} mmHg, P {80}/min, RR {20}/min, SpO2 {98}%",
+  vs2:  "V/S: BP {120/80} mmHg, P {80}/min, RR {20}/min, SpO2 {98}%",
+  bw:   "Pre-HD BW {72} kg, DW {67} kg",
+  bw2:  "Post-HD BW {69} kg",
+  edema:"Edema บริเวณ{ขาทั้งสองข้าง|ขาซ้าย|ขาขวา|มือทั้งสองข้าง|แขนทั้งสองข้าง|หนังตา|ทั่วตัว (anasarca)} {?บริเวณอื่น} pitting edema {2+|3+|4+|1+}",
+  lung: "ฟังปอด {clear|fine crepitation both lower lungs|crepitation both lungs|wheezing|decreased breath sound both lower lungs}",
+  jvp:  "JVP {engorged|not engorged}",
+  dysp: "บ่นหายใจเหนื่อย {นอนราบไม่ได้ (orthopnea)|เหนื่อยเมื่อออกแรง|เหนื่อยขณะพัก}",
+  uo:   "urine output {200} ml/{day|8 hr}",
+  o2:   "on O2 {cannula 3 LPM|mask with bag 10 LPM|high flow nasal cannula} SpO2 {96}%",
+  cxr:  "CXR: {cardiomegaly with pulmonary congestion|pulmonary congestion|bilateral pleural effusion|cardiomegaly|no active pulmonary infiltration} {?เพิ่มเติม}",
+  ekg:  "EKG: {sinus rhythm|peaked T wave|wide QRS complex|sinus bradycardia|sinus tachycardia|atrial fibrillation} rate {80}/min {?เพิ่มเติม}",
+  chem: "Lab: BUN {80} mg/dL, Cr {8.0} mg/dL, Na {135} mmol/L, K {5.0} mmol/L, Cl {100} mmol/L, HCO3 {18} mmol/L",
+  capo: "Ca {8.5} mg/dL, PO4 {6.0} mg/dL, Mg {2.0} mg/dL",
+  cbc:  "CBC: Hb {9.0} g/dL, Hct {27}%, WBC {8,000} /µL, PMN {70}%, Plt {200,000} /µL",
+  coag: "Coagulogram: PT {12.0} sec, INR {1.1}, aPTT {30} sec",
+  abg:  "ABG: pH {7.25}, PaCO2 {30} mmHg, HCO3 {12} mmol/L, BE {-12}",
+  alb:  "Albumin {3.0} g/dL",
+  hc:   "H/C: {pending|no growth|Gram positive cocci in clusters|Gram negative bacilli} {?เพิ่มเติม}",
+  pct:  "Procalcitonin {0.5} ng/mL",
+  echo: "Echo: LVEF {40}%",
+  says: "ผู้ป่วยบอกว่า \"{_}\"",
+  anx:  "anxiety score {7}/10",
+  rx:   "ทำ HD ตามแผนการรักษา: time {4} hr, BFR {300} ml/min, DFR {500} ml/min, UF goal {3,000} ml, K {2.0} mEq/L, Ca {3.0} mEq/L{+, UF rate #750# ml/hr}{+, Isolated UF #1# hr}",
+  dial: "dialysate Na {140} mmol/L, HCO3 {35} mEq/L, temp {36.5} °C",
+  alb20:"ดูแลให้ 20% Albumin {50} ml ตามแผนการรักษา",
+  glu50:"ดูแลให้ 50% glucose {50} ml ตามแผนการรักษา",
+  lprc: "ดูแลให้ LPRC {1} U ตามแผนการรักษา",
+  lppc: "ดูแลให้ LPPC {1} U ตามแผนการรักษา",
+  txr:  "ดูแลติดตามอาการแพ้เลือดอย่างใกล้ชิด",
+  vs15: "ดูแลเช็ค V/S ทุก {15–30} นาที",
+  labf: "ติดตามผล lab อย่างต่อเนื่อง",
+  uof:  "ติดตาม urine output",
+  intra:"Intra HD {no complication|hypotension|hypertension|arrhythmia|muscle cramp|fever with chills} {?รายละเอียด เช่น BP 85/50 mmHg}",
+  posthd:"Post HD V/S: BT {37.0} °C, BP {120/80} mmHg, P {80}/min, RR {20}/min, SpO2 {98}%",
+  consc:"Conscious: {รู้สึกตัวดี|ตื่นขึ้นกว่าเดิม|ซึมลง|ซึมเท่าเดิม} {?GCS หรือรายละเอียด}",
+  hep:  "anticoagulant: heparin loading {1,000} U, maintenance {500} U/hr",
+  ndl:  "แทงเข็ม {AVF|AVG} ด้วย fistula needle {16G|15G|17G} ทั้ง A-needle และ V-needle",
+  mon:  "ติดตาม V/S, AP, VP, TMP ทุก {30} นาที",
+  rep:  "รายงานแพทย์ ได้รับแผนการรักษา {_}",
+  off:  "Off HD ครบ {4} hr UF ได้ {3,000} ml",
+  hemo: "ถอนเข็มกดห้ามเลือด {10} นาที เลือดหยุด {ไม่มี hematoma|มี hematoma เล็กน้อย}",
+  lock: "lock สายด้วย {heparin 1,000 U/ml|heparin 5,000 U/ml|4% citrate|NSS} ตามปริมาตรที่ระบุบนสาย A-lumen {1.4} ml, V-lumen {1.5} ml",
+  acc2: "{AVF|AVG} คลำได้ thrill ฟังได้ bruit ชัดเจน",
+  tb:   "ผู้ป่วยทวนกลับได้ถูกต้อง {5} จาก {5} ข้อ",
+  ckd:  "CKD stage {4|5} eGFR {18} mL/min/1.73m²"
+};
+
+const CATS = {
+  HD: {
+    ab:"HD", th:"ผู้ป่วยมาฟอกเลือด", c:"var(--hd)", icon:"hd",
+    ds:"ภาวะแทรกซ้อนขณะฟอกเลือด น้ำเกิน K สูง เลือดเป็นกรด ความดันต่ำ ตะคริว ไข้หนาวสั่น เส้นฟอกเลือดไหลไม่ดี",
+    probs:[
+      {g:"ภาวะแทรกซ้อนขณะฟอกเลือด",
+       f:"อาจเกิดภาวะแทรกซ้อนขณะฟอกเลือดด้วยเครื่องไตเทียม เนื่องจากมีการเปลี่ยนแปลงของสารน้ำและเกลือแร่ในร่างกายอย่างรวดเร็ว",
+       A:["@dx","@avf","@cath","@gcs","@edema","@lung","@io","@uo","@bw","@vs","@chem","@capo","@cbc","@coag","@cxr","@ekg"],
+       I:["@rx","@dial","@hep","@alb20","@glu50","@lprc","@lppc","@txr","@vs15","@labf","@uof","@rep"],
+       E:["@intra","@off","@bw2","@posthd","@consc","@hemo"]},
+      {g:"ก่อนฟอกเลือด",
+       f:"มีภาวะน้ำเกินในร่างกาย เนื่องจากไตสูญเสียหน้าที่ในการขับน้ำและโซเดียม",
+       A:["@dx","@avf","@cath","@dysp","@edema","@jvp","@lung","@io","@uo","@bw","@vs","@o2","@chem","@cbc","@alb","@cxr","@echo"],
+       I:["จัดท่า Fowler's position {45–60}°","ดูแลให้ O2 {cannula 3 LPM|mask with bag 10 LPM} ตามแผนการรักษา","@rx","@dial","@hep","@ndl","@mon","ฟังปอดซ้ำและประเมิน edema ก่อน off HD","ชั่ง Post-HD BW","แนะนำจำกัดน้ำดื่มวันละ {500} ml ตามแผนการรักษา และลดอาหารรสเค็ม","@rep"],
+       E:["@off","@bw2","หายใจเหนื่อยลดลง นอนศีรษะสูง {30}° ได้","ฟังปอด {fine crepitation ลดลง|clear}","pitting edema ลดลงเหลือ {1+|2+|3+}","@vs2","@hemo","@acc2"]},
+      {g:"ก่อนฟอกเลือด",
+       f:"มีภาวะโพแทสเซียมในเลือดสูง เนื่องจากไตขับโพแทสเซียมออกจากร่างกายได้ลดลง",
+       A:["@dx","@avf","@cath","บ่น{อ่อนแรงแขนขา|ใจสั่น|ชาปลายมือปลายเท้า|ไม่มีอาการ}","Lab: K {7.0} mmol/L","@chem","@ekg","EKG: QRS {กว้าง|แคบ} {0.12} sec","@uo","@vs"],
+       I:["รายงานแพทย์ทันที","ติด EKG monitor ตลอดเวลา เตรียม emergency cart ให้พร้อมใช้","ดูแลให้ 10% calcium gluconate {10} ml IV ช้า ๆ ใน {10} นาที ตามแผนการรักษา","ดูแลให้ RI {10} U ผสม 50% glucose {50} ml IV ตามแผนการรักษา","ดูแลให้ 7.5% NaHCO3 {50} ml IV ตามแผนการรักษา","ดูแลให้ {Kalimate|Kayexalate} {30} g oral ตามแผนการรักษา","@rx","@dial","@hep","เจาะ DTX ทุก {1} hr หลังได้ RI ตามแผนการรักษา","แนะนำงดอาหารโพแทสเซียมสูง เช่น {กล้วย ส้ม ทุเรียน มะละกอ}"],
+       E:["HD ครบ {3} hr UF ได้ {1,000} ml","Lab post-HD: K {4.0} mmol/L","EKG ซ้ำ: {sinus rhythm, T wave ปกติ|sinus rhythm|ยังพบ peaked T wave} rate {78}/min","ไม่มีใจสั่น กำลังแขนขาปกติ","DTX {110}–{145} mg/dL ไม่มี hypoglycemia","ผู้ป่วยบอกอาหารโพแทสเซียมสูงที่ควรหลีกเลี่ยงได้ถูกต้อง","@vs2"]},
+      {g:"ก่อนฟอกเลือด",
+       f:"มีภาวะเลือดเป็นกรดจากการเผาผลาญ เนื่องจากไตขับกรดและสร้างไบคาร์บอเนตได้ลดลง",
+       A:["@dx","@avf","@cath","หายใจเร็วลึก (Kussmaul breathing) RR {30}/min","มีอาการ{คลื่นไส้ อ่อนเพลีย|คลื่นไส้ อาเจียน|ซึมลง}","@abg","@chem","@capo","@vs"],
+       I:["รายงานแพทย์","จัดท่า Fowler's position ดูแลให้ O2 {cannula 3 LPM} ตามแผนการรักษา","ดูแลให้ 7.5% NaHCO3 {50} ml IV ตามแผนการรักษา","@rx","@dial","ติดตาม V/S, RR และระดับความรู้สึกตัวทุก {30} นาที","สังเกตอาการชา เกร็ง Chvostek's sign และ Trousseau's sign จาก hypocalcemia เมื่อภาวะกรดได้รับการแก้ไข","ส่ง ABG และ Ca ซ้ำหลัง HD ตามแผนการรักษา"],
+       E:["HD ครบ {3} hr UF ได้ {1,000} ml","หายใจสม่ำเสมอ RR {20}/min","ABG post-HD: pH {7.35}, PaCO2 {34} mmHg, HCO3 {20} mmol/L","Ca {8.4} mg/dL","ไม่มีอาการชาหรือเกร็ง Chvostek's sign และ Trousseau's sign negative","คลื่นไส้ลดลง"]},
+      {g:"ก่อนฟอกเลือด",
+       f:"มีภาวะของเสียคั่งในร่างกาย เนื่องจากไตสูญเสียหน้าที่ในการขับของเสียออกจากร่างกาย",
+       A:["@dx","@avf","@cath","ญาติบอกว่า{ซึมลง|พูดสับสน|นอนมาก} {2} วัน","มีอาการ{คลื่นไส้ อาเจียน เบื่ออาหาร|คันตามตัว|สะอึก}","@gcs","flapping tremor (asterixis) {positive|negative}","pericardial friction rub {ไม่ได้ยิน|ได้ยิน}","@chem","@cbc","@vs"],
+       I:["ประเมิน GCS ทุก {30} นาที","ป้องกันพลัดตกหกล้ม ยกไม้กั้นเตียงขึ้นทั้งสองข้าง ดูแลใกล้ชิด","@rx","ใช้ dialyzer low flux ตามแผนการรักษา","@hep","ดูแลให้ {ondansetron 4 mg IV|metoclopramide 10 mg IV} ตามแผนการรักษา","ดูแลความสะอาดช่องปากและผิวหนัง ทาโลชั่นลดอาการคัน"],
+       E:["HD ครบ {2} hr UF ได้ {500} ml","รู้สึกตัวดีขึ้น GCS {E4V5M6} ตอบคำถามได้ตรง","flapping tremor {ลดลง|negative}","คลื่นไส้ลดลง ไม่อาเจียน","Lab post-HD: BUN {105} mg/dL (URR {30}%)","ไม่เกิดพลัดตกหกล้ม"]},
+
+      {g:"ระหว่างฟอกเลือด",
+       f:"เสี่ยงต่อภาวะความดันโลหิตต่ำระหว่างฟอกเลือด เนื่องจากการดึงน้ำออกจากหลอดเลือดในปริมาณมากและรวดเร็วกว่าการเติมน้ำกลับจากเนื้อเยื่อ",
+       A:["@dx","@avf","@cath","มีประวัติ intradialytic hypotension ในรอบก่อน","@bw","รับประทานยาลดความดันโลหิต {amlodipine|_} ก่อนมา HD","@alb","@cbc","@echo","@cxr","@vs"],
+       I:["งดยาลดความดันโลหิตก่อน HD ตามแผนการรักษา","@rx","ใช้ {UF profile และ Na profile|UF profile|Na profile} ตามแผนการรักษา","@dial","@hep","วัด BP ทุก {15} นาที","งดรับประทานอาหารระหว่าง HD","สอนให้แจ้งทันทีเมื่อมีอาการหน้ามืด หาวบ่อย คลื่นไส้ หรือเหงื่อออก"],
+       E:["@off","@bw2","BP อยู่ระหว่าง {102/62}–{118/72} mmHg","ไม่มีอาการหน้ามืดหรือคลื่นไส้","@vs2"]},
+      {g:"ระหว่างฟอกเลือด",
+       f:"มีภาวะความดันโลหิตต่ำระหว่างฟอกเลือด (intradialytic hypotension) เนื่องจากการดึงน้ำออกจากหลอดเลือดในปริมาณมากและรวดเร็วกว่าการเติมน้ำกลับจากเนื้อเยื่อ",
+       A:["ทำ HD ได้ {1.5} hr UF ได้ {1,200} ml","ผู้ป่วยบ่น{หน้ามืด|คลื่นไส้|หาวบ่อย|ตะคริว} {เหงื่อออก ตัวเย็น|ไม่มีเหงื่อออก}","BP {82/50} mmHg, P {108}/min","@gcs","@bw"],
+       I:["จัดท่า Trendelenburg ยกขาสูง","UF off ชั่วคราว ลด BFR เหลือ {200} ml/min","ดูแลให้ NSS {100} ml IV bolus ทางสาย HD ตามแผนการรักษา","วัด BP ทุก {5} นาที","@rep","ปรับ UF goal ใหม่เหลือ {2,500} ml ตามแผนการรักษา"],
+       E:["{10} นาทีต่อมา BP {108/68} mmHg, P {90}/min","อาการหน้ามืดและคลื่นไส้หายไป","เริ่ม UF ใหม่ในอัตราที่ลดลง HD ครบ {4} hr UF ได้ {2,500} ml","ไม่เกิด intradialytic hypotension ซ้ำ","@bw2"]},
+      {g:"ระหว่างฟอกเลือด",
+       f:"เสี่ยงต่อกลุ่มอาการเสียสมดุลจากการฟอกเลือด (disequilibrium syndrome) เนื่องจากระดับของเสียในเลือดลดลงอย่างรวดเร็วในการฟอกเลือดครั้งแรก",
+       A:["ทำ HD ครั้งแรก","@dx","@cath","@gcs","ไม่มีปวดศีรษะ คลื่นไส้ หรือตาพร่ามัว","@chem","@vs"],
+       I:["ทำ HD ครั้งแรกตามแผนการรักษา: dialyzer low flux, time {2} hr, BFR {150} ml/min, DFR {300} ml/min, UF goal {500} ml, K {3.0} mEq/L, Ca {3.0} mEq/L","@dial","ประเมินอาการปวดศีรษะ คลื่นไส้ อาเจียน กระสับกระส่าย ตาพร่ามัว GCS และ BP ทุก {30} นาที","ดูแลให้ยา {_} ตามแผนการรักษา","อธิบายให้แจ้งทันทีเมื่อมีอาการผิดปกติ"],
+       E:["HD ครบ {2} hr UF ได้ {500} ml","ไม่มีปวดศีรษะ คลื่นไส้ อาเจียน หรือชัก","GCS {15}","@vs2","Lab post-HD: BUN {105} mg/dL (URR {30}%)"]},
+      {g:"ระหว่างฟอกเลือด",
+       f:"เสี่ยงต่อภาวะเลือดออกง่าย เนื่องจากได้รับยาต้านการแข็งตัวของเลือดระหว่างฟอกเลือด",
+       A:["@dx","{post-op day 1|มีแผลผ่าตัด|มีเลือดออกทางเดินอาหาร|มีเกล็ดเลือดต่ำ} {?รายละเอียด}","@avf","@cath","{ไม่มีจุดเลือดออก|มี petechiae ที่แขน|มีเลือดซึมที่แผล}","@cbc","@coag","@vs"],
+       I:["รายงานแพทย์ก่อนเริ่ม HD","ทำ HD แบบ heparin-free ตามแผนการรักษา flush NSS {100} ml ทุก {30} นาที (รวมปริมาตร flush ใน UF goal)","ทำ HD แบบ low-dose heparin {500} U/hr ตามแผนการรักษา","@rx","ติดตาม AP, VP, TMP และสังเกต clot ใน dialyzer และ venous chamber ทุก {30} นาที","สังเกตเลือดออกที่แผล ตำแหน่งแทงเข็ม exit site เหงือก ปัสสาวะ และอุจจาระ","กดห้ามเลือดตำแหน่งแทงเข็มจนเลือดหยุด","แนะนำใช้แปรงสีฟันขนนุ่มและหลีกเลี่ยงการกระทบกระแทก"],
+       E:["@off","TMP คงที่ dialyzer clot grade {0|1|2|3|4}","ไม่มีเลือดออกจากแผลและตำแหน่งแทงเข็ม","@hemo","Hb post-HD {9.4} g/dL","@acc2"]},
+      {g:"ระหว่างฟอกเลือด",
+       f:"ไม่สุขสบายจากการปวดเกร็งกล้ามเนื้อ เนื่องจากการดึงน้ำออกปริมาณมากและการเปลี่ยนแปลงระดับเกลือแร่ในเลือดอย่างรวดเร็ว",
+       A:["ทำ HD ได้ {3} hr UF ได้ {2,800} ml จาก UF goal {3,500} ml (UF rate {900} ml/hr)","บ่นปวดเกร็ง{น่องขวา|น่องซ้าย|น่องทั้งสองข้าง|ต้นขา|มือ}","pain score {7}/10","คลำพบกล้ามเนื้อแข็งเกร็ง","@bw","@capo","@vs"],
+       I:["ลด UF rate เหลือ minimum UF ชั่วคราว","ยืดกล้ามเนื้อ (dorsiflexion) นวดเบา ๆ และประคบอุ่น","ดูแลให้ NSS {100} ml IV bolus ตามแผนการรักษา","รายงานแพทย์เพื่อทบทวน DW และ UF goal","ประเมิน pain score ซ้ำทุก {5} นาที"],
+       E:["{10} นาทีต่อมา ตะคริวหายไป pain score {0}/10","BP {112/70} mmHg","ปรับ UF goal เหลือ {3,000} ml ตามแผนการรักษา HD ครบ {4} hr","@bw2"]},
+      {g:"ระหว่างฟอกเลือด",
+       f:"มีภาวะไข้หนาวสั่นระหว่างฟอกเลือด เนื่องจากการติดเชื้อที่สายสวนหลอดเลือดดำหรือได้รับสารก่อไข้จากระบบฟอกเลือด",
+       A:["ทำ HD ได้ {1} hr เกิดหนาวสั่น","BT {38.8} °C (ก่อน HD {37.0} °C), P {112}/min, BP {120/70} mmHg, RR {24}/min","@cath","@avf","@cbc","@pct","@hc"],
+       I:["รายงานแพทย์ทันที","เจาะ H/C จาก {DLC|Permcath} และหลอดเลือดส่วนปลาย อย่างละ {1} specimen ตามแผนการรักษา","ดูแลให้ paracetamol {500} mg oral ตามแผนการรักษา","ดูแลให้ antibiotic {_} ตามแผนการรักษา","ห่มผ้าให้อบอุ่นขณะหนาวสั่น เช็ดตัวลดไข้เมื่อหยุดสั่น","ตรวจสอบ dialysate และระบบน้ำ RO ตามแนวทางของหน่วย ส่ง dialysate culture และ endotoxin","ติดตาม V/S ทุก {15} นาที"],
+       E:["{30} นาทีต่อมา หยุดหนาวสั่น","BT {37.4} °C, P {90}/min, BP {118/72} mmHg","HD ครบตามแผนการรักษา","ส่งต่อข้อมูลหอผู้ป่วยติดตามผล H/C"]},
+      {g:"ระหว่างฟอกเลือด",
+       f:"มีภาวะความดันโลหิตสูงระหว่างฟอกเลือด เนื่องจากภาวะน้ำเกินและการตอบสนองของร่างกายต่อการฟอกเลือด",
+       A:["BP ก่อน HD {160/90} mmHg ระหว่าง HD เพิ่มเป็น {190/100} mmHg","{ไม่มีอาการ|ปวดศีรษะ|ตาพร่ามัว|เจ็บหน้าอก}","@bw","รับประทานยาลดความดันโลหิต {_}","@vs"],
+       I:["รายงานแพทย์","ดูแลให้ {amlodipine|captopril|hydralazine} {_} ตามแผนการรักษา","ประเมิน DW และ UF goal ร่วมกับแพทย์","วัด BP ทุก {15} นาที","แนะนำจำกัดน้ำและเกลือ รับประทานยาตามแพทย์สั่ง"],
+       E:["BP ลดลงเหลือ {150/90} mmHg","ไม่มีปวดศีรษะ","HD ครบตามแผนการรักษา","@vs2"]},
+
+      {g:"เส้นฟอกเลือด",
+       f:"เสี่ยงต่อการฟอกเลือดไม่มีประสิทธิภาพ เนื่องจากเส้นฟอกเลือดทำงานไม่มีประสิทธิภาพ",
+       A:["@avf","@cath","BFR ได้เพียง {180} ml/min (ตามแผนการรักษา {300} ml/min)","เครื่องมี alarm {AP|VP} {-250} mmHg","{aspirate A-lumen ได้ช้า พบ clot|แทงเข็มยาก|เลือดไหลไม่ดีขณะแทงเข็ม}","Kt/V {1.0}"],
+       I:["ตรวจสายไม่หักพับและ clamp เปิดครบ","ปรับตำแหน่งเข็มหรือปรับท่าผู้ป่วย หันศีรษะ ยกแขน และให้ไอ","aspirate heparin lock และ clot ออก flush NSS {10} ml แบบ push-pause","reverse lines ตามแนวทางของหน่วย","รายงานแพทย์ พิจารณา {thrombolytic lock|Doppler ultrasound|ปรึกษาศัลยแพทย์}","บันทึก BFR, AP, VP ทุก {30} นาที"],
+       E:["BFR ได้ {300} ml/min, AP {-150} mmHg, VP {140} mmHg ไม่มี alarm","HD ครบ {4} hr UF ได้ตาม UF goal","{ไม่ต้อง reverse lines|ต้อง reverse lines}"]},
+
+      {g:"ด้านจิตใจ",
+       f:"ผู้ป่วยและญาติวิตกกังวล เนื่องจากขาดความรู้และความเข้าใจเกี่ยวกับการฟอกเลือดครั้งแรก",
+       A:["ทำ HD ครั้งแรก","@says","สีหน้าวิตกกังวล นอนไม่หลับ","ญาติถามขั้นตอน HD ซ้ำหลายครั้ง","@anx","@vs"],
+       I:["สร้างสัมพันธภาพ เปิดโอกาสให้ระบายความรู้สึก","อธิบายขั้นตอน HD ระยะเวลา {2} hr และความรู้สึกที่อาจเกิดขึ้น","ให้ดูเครื่องไตเทียมก่อนเริ่ม","ประสานแพทย์อธิบายแผนการรักษาและโอกาส renal recovery","อยู่ใกล้ชิดและให้กำลังใจระหว่าง HD"],
+       E:["ผู้ป่วยบอกว่า \"{สบายใจขึ้น เข้าใจแล้วว่าต้องทำอะไรบ้าง}\"","สีหน้าผ่อนคลาย anxiety score {3}/10","@vs2","ให้ความร่วมมือตลอด HD ญาติซักถามได้ตรงประเด็น"]}
+    ]
+  },
+
+  ON: {
+    ab:"On DLC", th:"ใส่และคาสายสวนหลอดเลือดดำ", c:"var(--on)", icon:"on",
+    ds:"ภาวะแทรกซ้อนจากการใส่สาย การติดเชื้อ สายอุดตัน สายเลื่อนหลุด และการสอนผู้ป่วย",
+    probs:[
+      {g:"การใส่สาย",
+       f:"เสี่ยงต่อภาวะแทรกซ้อนจากการใส่สายสวนหลอดเลือดดำ ได้แก่ เลือดออก ก้อนเลือดใต้ผิวหนัง ปอดแฟบ และฟองอากาศเข้าหลอดเลือด เนื่องจากได้รับการแทงเข็มเข้าสู่หลอดเลือดดำใหญ่",
+       A:["@dx","แพทย์มีแผนใส่ {DLC|Permcath} " + S + " {ภายใต้ ultrasound guidance|} เพื่อ {ทำ HD|ทำ CRRT}","รู้สึกตัวดี ลงนามยินยอมแล้ว","ประวัติแพ้ยา {ปฏิเสธ|_}","ยาต้านเกล็ดเลือดหรือยาต้านการแข็งตัวของเลือด {ไม่มี|_}","@coag","@cbc","@vs"],
+       I:["ทำ time-out ยืนยันตัวผู้ป่วย ตำแหน่ง ใบยินยอม และผลเลือด","จัดท่า {Trendelenburg หันหน้าไปด้านตรงข้าม|supine ขาเหยียดตรง (femoral)}","ติด EKG monitor และ pulse oximeter","ช่วยแพทย์ด้วย maximal sterile barrier precautions","ปิด clamp และ cap ทุก lumen ป้องกัน air embolism","@lock","กดแผลและปิดด้วย {transparent film dressing|gauze dressing}","ส่ง CXR ตามแผนการรักษา","ติดตาม V/S ทุก {15} นาที {4} ครั้ง สังเกต bleeding, hematoma, dyspnea และเจ็บหน้าอก"],
+       E:["ใส่สายสำเร็จ แทงเข็ม {1} ครั้ง","ไม่มีเลือดซึม ไม่มี hematoma","หายใจปกติ SpO2 {98}%","CXR: catheter tip อยู่ที่ {SVC–RA junction|_} ไม่พบ pneumothorax","ทดสอบ aspirate และ flush ทั้งสอง lumen ไหลดี","แพทย์อนุญาตให้ใช้สายทำ HD ได้","@vs2"]},
+      {g:"การใส่สาย",
+       f:"ผู้ป่วยวิตกกังวลเกี่ยวกับการใส่สายสวนหลอดเลือดดำ เนื่องจากขาดความรู้เกี่ยวกับขั้นตอนการทำหัตถการ",
+       A:["@says","สีหน้าวิตกกังวล","@anx","@vs"],
+       I:["อธิบายขั้นตอนการใส่สาย ระยะเวลา และความรู้สึกที่อาจเกิดขึ้น","แจ้งว่าแพทย์จะฉีดยาชาเฉพาะที่ก่อนใส่สาย","เปิดโอกาสให้ซักถาม","อยู่ใกล้ชิด พูดคุยให้กำลังใจระหว่างทำหัตถการ"],
+       E:["ผู้ป่วยบอกว่า \"{สบายใจขึ้น}\"","anxiety score {3}/10","ให้ความร่วมมือระหว่างทำหัตถการ"]},
+
+      {g:"ขณะคาสาย",
+       f:"เสี่ยงต่อการติดเชื้อในกระแสเลือดที่สัมพันธ์กับสายสวนหลอดเลือดดำ เนื่องจากมีสายสวนคาอยู่ในหลอดเลือดดำใหญ่",
+       A:["คา {DLC|Permcath} " + S + " วันที่ {5}","exit site ไม่บวมแดง ไม่มีหนอง ไม่กดเจ็บ","ไหมเย็บยึดสายอยู่ครบ dressing แห้ง ลงวันที่ครบ","BT {37.0} °C","@cbc"],
+       I:["hand hygiene ตาม 5 moments","สวม mask และ sterile gloves ทุกครั้งที่ต่อและปลดสาย","scrub hub ด้วย 2% chlorhexidine in 70% alcohol นาน {15} วินาที ปล่อยให้แห้งก่อนต่อสาย","ทำแผล exit site ตาม WI ของหน่วย ปิดด้วย {transparent film dressing|gauze dressing} ระบุวันที่","@lock","ใช้สายเฉพาะ HD ไม่ใช้ให้ยาหรือเจาะเลือด","ประเมินความจำเป็นในการคาสายร่วมกับแพทย์ทุกวัน"],
+       E:["exit site สะอาด ไม่บวมแดง ไม่มีหนอง","BT {36.8} °C ไม่มีไข้หนาวสั่นระหว่าง HD"]},
+      {g:"ขณะคาสาย",
+       f:"มีภาวะติดเชื้อที่สายสวนหลอดเลือดดำ เนื่องจากสายสวนเป็นช่องทางให้เชื้อโรคเข้าสู่ร่างกาย",
+       A:["คา {DLC|Permcath} " + S + " วันที่ {14}","exit site บวมแดงกว้าง {2} cm กดเจ็บ {มีหนองซึม|ไม่มีหนอง}","BT {38.5} °C, P {108}/min, BP {112/68} mmHg, RR {24}/min","@cbc","@pct","@hc"],
+       I:["รายงานแพทย์","เก็บหนองส่ง Gram stain และ C/S","เจาะ H/C จากสายและหลอดเลือดส่วนปลายตามแผนการรักษา","ดูแลให้ antibiotic {_} ตามแผนการรักษา","ดูแลให้ paracetamol {500} mg oral ตามแผนการรักษา","ช่วยแพทย์ off สายและส่ง catheter tip C/S","ทำแผลด้วยเทคนิคปราศจากเชื้อ","ติดตาม V/S ทุก {1} hr เฝ้าระวัง septic shock","ประสานแพทย์วางแผน vascular access ใหม่"],
+       E:["{4} hr ต่อมา BT {37.6} °C, P {92}/min, BP {118/70} mmHg","รู้สึกตัวดี ไม่มีภาวะช็อก","off สายเรียบร้อย ส่ง catheter tip C/S แล้ว","แพทย์วางแผน {ใส่สายตำแหน่งใหม่|_}"]},
+      {g:"ขณะคาสาย",
+       f:"เสี่ยงต่อการฟอกเลือดไม่มีประสิทธิภาพ เนื่องจากสายสวนหลอดเลือดดำอุดตันหรือเลือดไหลผ่านสายได้ไม่ดี",
+       A:["คา {DLC|Permcath} " + S + " วันที่ {7}","aspirate {A-lumen|V-lumen|ทั้งสอง lumen} ได้ช้า พบ clot","เครื่องมี alarm AP {-250} mmHg","BFR ได้เพียง {180} ml/min (ตามแผนการรักษา {250} ml/min)"],
+       I:["aspirate heparin lock และ clot ออก flush NSS {10} ml แบบ push-pause","ตรวจสายไม่หักพับและ clamp เปิดครบ","ปรับท่าผู้ป่วย หันศีรษะ ยกแขน และให้ไอ","reverse lines ตามแนวทางของหน่วย","รายงานแพทย์ พิจารณา thrombolytic lock ตามแผนการรักษา","บันทึก BFR, AP, VP ทุก {30} นาที"],
+       E:["BFR ได้ {250} ml/min, AP {-150} mmHg, VP {140} mmHg ไม่มี alarm","{ไม่ต้อง reverse lines|ต้อง reverse lines}","HD ครบ {4} hr UF ได้ตาม UF goal"]},
+      {g:"ขณะคาสาย",
+       f:"เสี่ยงต่อสายสวนหลอดเลือดดำเลื่อนหลุดและเลือดออก เนื่องจากผู้ป่วยสับสนและเคลื่อนไหวบ่อย",
+       A:["คา {DLC|Permcath} " + S,"@gcs","{กระสับกระส่าย|พยายามดึงสาย|เคลื่อนไหวบ่อย}","ไหมเย็บยึดสาย {ครบ|หลุดบางส่วน}"],
+       I:["ยึดตรึงสายด้วยพลาสเตอร์ให้มั่นคง จัดสายไม่ให้ตึง","จำกัดการเคลื่อนไหวตามแนวทางของหน่วยเมื่อจำเป็น","ตรวจตำแหน่งสายและ dressing ทุก {1} hr","ระหว่าง HD ดูแลใกล้ชิด ตั้ง alarm VP ให้เหมาะสม","แจ้งญาติให้ช่วยดูแลและแจ้งพยาบาลทันทีเมื่อสายเลื่อน"],
+       E:["สายอยู่ตำแหน่งเดิม ไม่เลื่อนหลุด","ไม่มีเลือดออก exit site แห้ง"]},
+
+      {g:"การสอนผู้ป่วย",
+       f:"พร่องความรู้ในการปฏิบัติตนขณะคาสายสวนหลอดเลือดดำ เนื่องจากได้รับการใส่สายสวนเป็นครั้งแรก",
+       A:["ได้รับการใส่ {DLC|Permcath} ครั้งแรก","ผู้ป่วยถามว่า \"{อาบน้ำได้ไหม นอนทับได้ไหม}\"","ไม่ทราบอาการผิดปกติที่ต้องแจ้งพยาบาล","ประเมินความรู้ก่อนสอน ตอบถูก {2} จาก {5} ข้อ"],
+       I:["ให้คำแนะนำรายบุคคลพร้อม{เอกสารและสื่อวิดีโอ|เอกสาร|สื่อวิดีโอ}ของหน่วย","รักษา dressing ให้แห้ง ห้ามแกะ ห้ามเปียกน้ำ","ไม่ดึงหรือนอนทับสาย ไม่ใช้สายฉีดยาหรือเจาะเลือด","สังเกตไข้ หนาวสั่น exit site บวมแดง มีหนอง หรือเลือดซึม แล้วแจ้งพยาบาลทันที","หากสายหลุดให้กดแผลแน่นทันทีและแจ้งพยาบาล","เปิดโอกาสให้ซักถามและให้ทวนกลับ"],
+       E:["ผู้ป่วยตอบถูก {5} จาก {5} ข้อ","บอกวิธีปฏิบัติตนและอาการที่ต้องแจ้งพยาบาลได้ถูกต้อง","ญาติรับทราบ"]}
+    ]
+  },
+
+  OFF: {
+    ab:"Off DLC", th:"ถอดสายสวนหลอดเลือดดำ", c:"var(--off)", icon:"off",
+    ds:"เลือดออก ฟองอากาศเข้าหลอดเลือด การดูแลแผลหลังถอดสาย และการติดตามไตหลังหยุดฟอก",
+    probs:[
+      {g:"การถอดสาย",
+       f:"เสี่ยงต่อภาวะแทรกซ้อนหลังถอดสายสวนหลอดเลือดดำ ได้แก่ เลือดออกและฟองอากาศเข้าหลอดเลือด เนื่องจากมีรูเปิดของหลอดเลือดดำใหญ่ภายหลังถอดสาย",
+       A:["แพทย์มีคำสั่ง off {DLC|Permcath} " + S + " เนื่องจาก {renal recovery|เปลี่ยนเป็น AVF/AVG|ติดเชื้อที่สาย|สายทำงานไม่มีประสิทธิภาพ}","@uo","Lab: BUN {25} mg/dL, Cr {1.8} mg/dL, K {4.0} mmol/L","@coag","@cbc","รู้สึกตัวดี กลั้นหายใจได้","exit site {ไม่บวมแดง ไม่มีหนอง|บวมแดง|มีหนอง}","@vs"],
+       I:["อธิบายขั้นตอนให้ผู้ป่วยทราบ","ตัดไหมยึดสาย","จัดท่า {supine ศีรษะต่ำเล็กน้อย|supine ขาเหยียดตรง (femoral)}","ให้ผู้ป่วยกลั้นหายใจหรือทำ Valsalva maneuver ขณะดึงสาย","กดแผลอย่างน้อย {10} นาทีจนเลือดหยุด","ปิดแผลด้วย occlusive dressing ({vaseline gauze|transparent film})","ตรวจปลายสายครบสมบูรณ์","ส่ง catheter tip C/S ตามแผนการรักษา","ให้นอนราบพัก {30} นาที ติดตาม V/S"],
+       E:["เลือดหยุดภายใน {10} นาที","แผลแห้ง ไม่มี hematoma","ไม่มี dyspnea หรือเจ็บหน้าอก SpO2 {98}%","ปลายสายครบสมบูรณ์","@vs2"]},
+      {g:"การถอดสาย",
+       f:"มีภาวะติดเชื้อที่ตำแหน่งสายสวนหลอดเลือดดำ เนื่องจากสายสวนเป็นช่องทางให้เชื้อโรคเข้าสู่ร่างกาย",
+       A:["exit site บวมแดงกว้าง {2} cm {มีหนองซึม|ไม่มีหนอง}","BT {38.5} °C","@cbc","@pct","@hc"],
+       I:["เก็บหนองส่ง Gram stain และ C/S ก่อนถอดสาย","off สายด้วยเทคนิคปราศจากเชื้อ ส่ง catheter tip C/S","ดูแลให้ antibiotic {_} ตามแผนการรักษา","ทำแผลวันละ {1} ครั้ง","ติดตาม V/S ทุก {4} hr"],
+       E:["BT {37.2} °C","แผลไม่มีหนองเพิ่ม","ส่ง catheter tip C/S แล้ว รอผล"]},
+
+      {g:"หลังถอดสาย",
+       f:"พร่องความรู้ในการดูแลตนเองหลังถอดสายสวนหลอดเลือดดำ เนื่องจากขาดประสบการณ์ในการดูแลแผลบริเวณหลอดเลือดดำใหญ่",
+       A:["หลัง off สาย ผู้ป่วยถามว่า \"{แผลจะปิดเมื่อไร อาบน้ำได้เมื่อไร}\"","ไม่ทราบอาการผิดปกติที่ต้องสังเกต"],
+       I:["แนะนำคง occlusive dressing ไว้ {24} hr ห้ามเปียกน้ำ","หลีกเลี่ยงการยกของหนัก การเบ่ง และการไอแรงในช่วงแรก","หากเลือดออกให้กดแผลแน่นด้วยผ้าสะอาดและแจ้งพยาบาลทันที","สังเกตไข้ บวมแดง หนอง dyspnea และเจ็บหน้าอก","ให้ผู้ป่วยทวนกลับ"],
+       E:["บอกวิธีดูแลแผลและอาการผิดปกติที่ต้องแจ้งพยาบาลได้ถูกต้อง","@tb"]},
+      {g:"หลังถอดสาย",
+       f:"เสี่ยงต่อภาวะของเสียและน้ำคั่งซ้ำหลังหยุดฟอกเลือด เนื่องจากไตยังฟื้นตัวไม่สมบูรณ์",
+       A:["@uo","@chem","BW {60} kg","{ไม่มี edema ไม่เหนื่อย|มี edema เล็กน้อย}"],
+       I:["บันทึก I/O และชั่งน้ำหนักทุกวัน","แนะนำสังเกตปัสสาวะออกน้อย บวม เหนื่อย คลื่นไส้ แล้วแจ้งพยาบาล","ติดตามผล BUN, Cr, K ตามนัด {_}","หลีกเลี่ยงยาที่มีผลต่อไต เช่น NSAIDs และสมุนไพร"],
+       E:["urine output {1,500} ml/day","BW คงที่ {60} kg ไม่มี edema","ผู้ป่วยบอกอาการที่ต้องมาพบแพทย์ได้ถูกต้อง"]}
+    ]
+  },
+
+  RRT: {
+    ab:"RRT", th:"ให้คำปรึกษาไตระยะ 4–5", c:"var(--rrt)", icon:"rrt",
+    ds:"ชะลอไตเสื่อม อาหาร ยาที่มีผลต่อไต และการเลือกวิธีบำบัดทดแทนไต HD PD KT หรือ CKM",
+    probs:[
+      {g:"ชะลอไตเสื่อม",
+       f:"พร่องความรู้ในการชะลอความเสื่อมของไต เนื่องจากขาดข้อมูลเกี่ยวกับโรคไตเรื้อรังและการปฏิบัติตน",
+       A:["@ckd","สาเหตุ: {DM|HT|DM และ HT|GN|นิ่วในไต|ไม่ทราบสาเหตุ}","UACR {300} mg/g","BP {150/90} mmHg (เป้าหมาย {<130/80} mmHg)","BW {65} kg, Ht {160} cm, BMI {25.4} kg/m²","Lab: BUN {50} mg/dL, Cr {3.5} mg/dL, K {5.2} mmol/L, HCO3 {20} mmol/L","@capo","Hb {10.0} g/dL","HbA1c {7.5}%","ประวัติใช้ยา {NSAIDs|สมุนไพร|ยาลูกกลอน|อาหารเสริม|ไม่มี}","สูบบุหรี่ {ไม่สูบ|สูบ|เลิกแล้ว}","ประเมินความรู้ก่อนสอน ตอบถูก {2} จาก {10} ข้อ"],
+       I:["อธิบายระยะของโรคไตเรื้อรัง ความหมายของ eGFR และผลตรวจของผู้ป่วย","แนะนำควบคุม BP ตามเป้าหมาย {<130/80} mmHg วัดความดันที่บ้านและบันทึก","แนะนำควบคุมระดับน้ำตาล HbA1c เป้าหมาย {<7}%","แนะนำอาหารโปรตีนต่ำ {0.6–0.8} g/kg/day เลือกโปรตีนคุณภาพดี เช่น ไข่ขาว ปลา","แนะนำจำกัดโซเดียมไม่เกิน {2,000} mg/day งดอาหารแปรรูปและเครื่องปรุงรสเค็ม","แนะนำหลีกเลี่ยงอาหารโพแทสเซียมและฟอสฟอรัสสูงตามผล lab","แนะนำหลีกเลี่ยง NSAIDs สมุนไพร ยาลูกกลอน และแจ้งแพทย์ทุกครั้งว่าเป็นโรคไต","แนะนำรับประทานยาตามแพทย์สั่ง {ACEI/ARB|SGLT2i|ยาลดความดันโลหิต|ยาจับฟอสเฟต} {?ยาอื่น}","แนะนำงดบุหรี่ ออกกำลังกายสม่ำเสมอ ควบคุมน้ำหนัก","แนะนำฉีดวัคซีน {HBV|ไข้หวัดใหญ่|ปอดอักเสบ}","ให้เอกสารความรู้ และนัดติดตาม {_}"],
+       E:["ผู้ป่วยตอบถูก {9} จาก {10} ข้อ","บอกแนวทางชะลอไตเสื่อมได้ถูกต้อง","บอกอาหารและยาที่ควรหลีกเลี่ยงได้","ตั้งเป้าหมายร่วมกัน: {ลดอาหารเค็ม|วัดความดันที่บ้าน|งดสมุนไพรและ NSAIDs|ควบคุมน้ำตาล} {?เป้าหมายอื่น}"]},
+      {g:"ชะลอไตเสื่อม",
+       f:"เสี่ยงต่อไตเสื่อมเร็วขึ้น เนื่องจากใช้ยาหรือสารที่มีผลต่อไต",
+       A:["ผู้ป่วยใช้ {NSAIDs|สมุนไพร|ยาลูกกลอน|อาหารเสริม|ยาชุด} {?ชื่อยา}","eGFR ลดลงจาก {25} เป็น {18} mL/min/1.73m² ใน {6} เดือน","@chem"],
+       I:["อธิบายผลของ NSAIDs สมุนไพร และยาลูกกลอนต่อไต","แนะนำแจ้งแพทย์และเภสัชกรทุกครั้งว่าเป็นโรคไตก่อนรับยา","ประสานเภสัชกรทบทวนรายการยา","แนะนำนำยาทั้งหมดมาด้วยทุกครั้งที่มาตรวจ"],
+       E:["ผู้ป่วยบอกยาและสารที่ควรหลีกเลี่ยงได้ถูกต้อง","ผู้ป่วยตั้งใจหยุดใช้ {_}","นัดติดตาม eGFR {_}"]},
+      {g:"อาหารและน้ำ",
+       f:"เสี่ยงต่อภาวะโพแทสเซียมสูง ฟอสเฟตสูง และน้ำเกิน เนื่องจากการรับประทานอาหารและน้ำไม่เหมาะสมกับระยะของโรค",
+       A:["ผู้ป่วยรับประทาน{ผลไม้|อาหารรสเค็ม|อาหารแปรรูป|น้ำซุป} เป็นประจำ","Lab: K {5.8} mmol/L","@capo","@alb","BW {65} kg (เพิ่มขึ้น {2} kg ใน {1} เดือน)","@edema","@vs"],
+       I:["แนะนำเลือกผลไม้โพแทสเซียมต่ำ เช่น {ชมพู่ แอปเปิ้ล สับปะรด}","แนะนำลวกผักและทิ้งน้ำก่อนปรุงเพื่อลดโพแทสเซียม","แนะนำหลีกเลี่ยงอาหารฟอสฟอรัสสูง เช่น {นม เครื่องในสัตว์ น้ำอัดลมสีเข้ม}","แนะนำรับประทานยาจับฟอสเฟต {_} พร้อมอาหาร","แนะนำจำกัดน้ำ {1,000} ml/day ตามแผนการรักษา และชั่งน้ำหนักทุกวัน","ประสานนักโภชนาการ"],
+       E:["ผู้ป่วยเลือกเมนูอาหารที่เหมาะสมได้ {3} จาก {3} เมนู","บอกอาหารที่ควรหลีกเลี่ยงได้ถูกต้อง","นัดติดตาม K และ PO4 {_}"]},
+      {g:"บำบัดทดแทนไต",
+       f:"พร่องความรู้เกี่ยวกับวิธีบำบัดทดแทนไต เนื่องจากเป็นโรคไตเรื้อรังระยะท้ายและต้องตัดสินใจเลือกวิธีการรักษา",
+       A:["@ckd","อาการ: {ไม่มีอาการ|บวม|คลื่นไส้ เบื่ออาหาร|คันตามตัว|เหนื่อย}","@says","ผู้ดูแลหลัก {บุตร|คู่สมรส|_}","ที่พักอาศัยห่างโรงพยาบาล {30} km","สิทธิการรักษา {บัตรทอง (UC)|ประกันสังคม|ข้าราชการ/รัฐวิสาหกิจ|ชำระเอง}","อาชีพ {_}","การมองเห็นและการใช้มือ {ปกติ|บกพร่อง}","ประวัติผ่าตัดช่องท้อง {ไม่มี|มี}","ประเมินความรู้ก่อนสอน ตอบถูก {1} จาก {5} ข้อ"],
+       I:["อธิบายหน้าที่ของไตและเหตุผลที่ต้องเตรียมบำบัดทดแทนไตเมื่อ eGFR < {15} mL/min/1.73m² หรือมีอาการของเสียคั่ง","ให้ข้อมูล HD: ฟอกเลือดที่หน่วยไตเทียมสัปดาห์ละ {2–3} ครั้ง ครั้งละ {4} ชั่วโมง ต้องเตรียมเส้นฟอกเลือด AVF ล่วงหน้า","ให้ข้อมูล PD: ล้างไตทางช่องท้อง {CAPD วันละ 4 รอบ|APD ด้วยเครื่องอัตโนมัติขณะนอนหลับ} ทำเองที่บ้าน ต้องผ่าตัดวางสาย Tenckhoff","ให้ข้อมูล KT: การปลูกถ่ายไตจากผู้บริจาคที่มีชีวิตหรือผู้บริจาคสมองตาย การขึ้นทะเบียนรอไต และการรับประทานยากดภูมิคุ้มกันตลอดชีวิต","ให้ข้อมูล CKM: การรักษาแบบประคับประคองโดยไม่บำบัดทดแทนไต ควบคุมอาการและคุณภาพชีวิต","เปรียบเทียบข้อดีข้อจำกัดของแต่ละวิธีให้เหมาะกับวิถีชีวิต อาชีพ ระยะทาง และผู้ดูแล","แจ้งสิทธิการรักษา {_}","ใช้สื่อ {แผ่นพับ|วิดีโอ|ตัวอย่างอุปกรณ์} ประกอบการสอน","เปิดโอกาสให้ผู้ป่วยและครอบครัวซักถามและร่วมตัดสินใจ (shared decision making)","ประสานแพทย์ {ส่งปรึกษาศัลยแพทย์ทำ AVF|ส่งปรึกษาวาง Tenckhoff catheter|ส่งประเมินปลูกถ่ายไต|นัดติดตาม}"],
+       E:["ผู้ป่วยบอกความแตกต่างของ HD, PD, KT และ CKM ได้ถูกต้อง","ตอบถูก {5} จาก {5} ข้อ","ผู้ป่วยและครอบครัวเลือก {HD|PD|KT|CKM|ขอเวลาตัดสินใจ}","นัดติดตามครั้งต่อไป {_}"]},
+      {g:"บำบัดทดแทนไต",
+       f:"พร่องความรู้ในการเตรียมและถนอมหลอดเลือดสำหรับทำเส้นฟอกเลือด เนื่องจากมีแผนบำบัดทดแทนไตด้วยการฟอกเลือด",
+       A:["มีแผนทำ AVF {Lt.|Rt.} {forearm|upper arm} ถนัดมือ{ขวา|ซ้าย}","หลอดเลือดดำแขน{ซ้าย|ขวา} {มองเห็นชัด|มองเห็นไม่ชัด}","Vascular mapping: {_}","ผู้ป่วยไม่ทราบวิธีถนอมเส้นเลือด"],
+       I:["แนะนำงดเจาะเลือด ให้น้ำเกลือ และวัดความดันที่แขนข้างที่จะทำ AVF","แนะนำบริหารแขนด้วยการบีบลูกบอลวันละ {3} รอบ รอบละ {10–15} นาที","อธิบายการดูแลหลังผ่าตัด AVF การคลำ thrill ทุกวัน และอาการผิดปกติที่ต้องมาพบแพทย์","ส่งปรึกษาศัลยแพทย์ตามแผนการรักษา"],
+       E:["ผู้ป่วยบอกวิธีถนอมหลอดเลือดได้ถูกต้อง","สาธิตย้อนกลับการบริหารแขนได้ถูกต้อง","ได้รับนัดผ่าตัด AVF {_}"]},
+      {g:"ด้านจิตใจ",
+       f:"ผู้ป่วยและญาติวิตกกังวลเกี่ยวกับการบำบัดทดแทนไต เนื่องจากขาดความรู้และความไม่แน่นอนของโรค",
+       A:["@says","สีหน้าวิตกกังวล","@anx","ญาติถามว่า \"{_}\""],
+       I:["สร้างสัมพันธภาพ เปิดโอกาสให้ระบายความรู้สึก","ให้ข้อมูลตามความต้องการด้วยภาษาที่เข้าใจง่าย","แนะนำแหล่งสนับสนุน เช่น {กลุ่มผู้ป่วยไต|_}","ให้ครอบครัวมีส่วนร่วมในการวางแผน","ประสานพบแพทย์เพื่อตอบคำถามเพิ่มเติม"],
+       E:["ผู้ป่วยบอกว่า \"{สบายใจขึ้น}\"","anxiety score {3}/10","ผู้ป่วยและญาติซักถามได้ตรงประเด็น"]}
+    ]
+  }
+};
+/* ทุกโฟกัสของ HD: ส่วน I มีรายการดูแลให้ยา เลือด และการติดตาม
+   ส่วน E มี Intra HD, Post HD V/S และ Conscious */
+const HD_I_COMMON = ["@alb20","@glu50","@lprc","@lppc","@txr","@vs15","@labf","@uof"];
+CATS.HD.probs.forEach(p => {
+  HD_I_COMMON.forEach(x => { if(!p.I.includes(x)) p.I.push(x); });
+  if(p.E.includes("@intra")) return;
+  p.E = p.E.filter(x => x !== "@vs2");
+  p.E.unshift("@intra");
+  p.E.push("@posthd", "@consc");
+});
+/* HD: เรียงของเสียคั่งเป็นข้อแรก ตามด้วยภาวะแทรกซ้อนขณะฟอกเลือด และไม่แบ่งหัวข้อ */
+(function(){
+  const P = CATS.HD.probs;
+  const take = s => P.splice(P.findIndex(p => p.f.startsWith(s)), 1)[0];
+  const uremia = take("มีภาวะของเสียคั่ง"), comp = take("อาจเกิดภาวะแทรกซ้อน");
+  P.unshift(uremia, comp);
+  CATS.HD.flat = true;
+})();
+const CUSTOM_TPL = {A:["@dx","@vs","@says"], I:["@rep"], E:["@vs2"]};
+
+/* ===================== แบบประเมินคุณภาพบันทึก 4C ===================== */
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSejZrjoDCjYz6REg2EJfH60dCa4OIjUtA7fmaglDN0y287tmQ/viewform";
+const FORM_TITLE = "แบบประเมินคุณภาพบันทึกทางการพยาบาลตามแนวทาง 4C ประจำปี 2570";
+const C4 = [
+  {c:"C1", th:"ความถูกต้อง", en:"Correct", k:"c1", icon:"c1", items:[
+    ["ข้อมูลผู้ป่วยถูกต้องครบถ้วน","HN ชื่อ-สกุล เพศ อายุ ถูกต้องตรงกันทุกแบบบันทึก ได้แก่ แบบประเมินแรกรับ focus list D-METHOD-P nurse note และ MAR"],
+    ["สัญญาณชีพและการตรวจร่างกายครบ มีหน่วยถูกต้อง","V/S, DTX, O2 sat, น้ำหนัก และ pain score หากชั่งน้ำหนักไม่ได้ให้ระบุเหตุผล เช่น นอนเปล"],
+    ["วันและเวลาที่บันทึกถูกต้อง","ตรงกับเวลาที่ให้บริการจริง วันเวลาใน MAR ตรงกับคำสั่งการรักษา"],
+    ["ใช้ศัพท์ทางการพยาบาลที่เป็นมาตรฐาน",""],
+    ["ลงชื่อและตำแหน่งผู้บันทึกครบถ้วน","ลงชื่อ-สกุลทุกครั้ง อ่านออกชัดเจน ใน MAR ลงเฉพาะชื่อได้"],
+    ["ข้อวินิจฉัยทางการพยาบาลสอดคล้องกับข้อมูล S และ O","ระบุวันเวลาทุกเหตุการณ์ สะท้อนการเปลี่ยนแปลงของผู้ป่วย การเปลี่ยนคำสั่งแพทย์มีวันเวลากำกับ"]
+  ]},
+  {c:"C2", th:"ความครบถ้วน", en:"Complete", k:"c2", icon:"c2", items:[
+    ["Assessment","ข้อมูล S และ O ครบ อาการสำคัญ 1–2 อาการพร้อมระยะเวลา ประวัติเจ็บป่วยปัจจุบันและอดีต การรักษาที่ได้รับ ประวัติครอบครัวที่เกี่ยวข้อง การแพ้ยา สารเสพติด บุหรี่ สุรา และการมาถึง เดิน รถนั่ง หรือเปลนอน"],
+    ["Diagnosis","ระบุปัญหาชัดเจน ครอบคลุมกาย จิต สังคม จิตวิญญาณ ตั้งแต่แรกรับถึงจำหน่าย และมีกิจกรรมการพยาบาลตอบสนองปัญหา"],
+    ["Planning","แผนสอดคล้องกับปัญหา บันทึกการตอบสนองต่อการพยาบาลและการรักษา การให้ความรู้ สถานะการนัด ระดับความรุนแรงจากการคัดแยก และผลตรวจที่สนับสนุน"],
+    ["Implementation","หัตถการสำคัญมีเวลา อาการก่อน ระหว่าง หลัง และผลลัพธ์ การเฝ้าระวัง คำแนะนำก่อนกลับบ้านตาม D-METHOD-P เหตุผลการส่งต่อ ย้าย หรือรับไว้ สถานะการจำหน่าย และคำสั่ง Stat ปฏิบัติภายใน 30 นาที"],
+    ["Evaluation","ประเมินซ้ำในช่วงเวลาที่เหมาะสม สรุปอาการ สัญญาณชีพ และความพร้อมก่อนจำหน่าย การตรวจ lab และ X-ray เหมาะกับโรคและปลอดภัย มีนัดติดตามหรือใบนัดเมื่อต้องดูแลต่อเนื่อง"]
+  ]},
+  {c:"C3", th:"ความกระชับชัดเจน", en:"Concise", k:"c3", icon:"c3", items:[
+    ["บันทึกตรงประเด็น ไม่ฟุ่มเฟือย",""],
+    ["ไม่มีการบันทึกข้อมูลซ้ำซ้อนโดยไม่จำเป็น",""],
+    ["ใช้ภาษาที่เหมาะสม สื่อความหมายได้ชัดเจน",""],
+    ["ความยาวเหมาะสม ไม่สั้นเกินไป ไม่ยาวเกินไป",""]
+  ]},
+  {c:"C4", th:"ความน่าเชื่อถือ", en:"Clear", k:"c4", icon:"c4", items:[
+    ["บันทึกข้อมูลเป็นรูปธรรม สามารถตรวจสอบได้",""],
+    ["มีความต่อเนื่อง สามารถติดตามอาการได้",""],
+    ["สามารถใช้เป็นหลักฐานทางกฎหมายได้",""],
+    ["สะท้อนการดูแลที่ให้จริงและผลลัพธ์ที่เกิดขึ้น",""]
+  ]}
+];
+const DEFAULT_SIGNERS = [
+  {name:"พว.อ้อมอารีย์ พุทธาวันดี", pos:"พยาบาลวิชาชีพชำนาญการ"},
+  {name:"พว.สุกัญญา สวัสดิวงศ์", pos:"พยาบาลวิชาชีพปฏิบัติการ"}
+];
+const DEFAULT_POS = ["พยาบาลวิชาชีพปฏิบัติการ","พยาบาลวิชาชีพชำนาญการ","พยาบาลวิชาชีพชำนาญการพิเศษ","พยาบาลวิชาชีพ"];
+const STEPS = [
+  {lt:"F", lb:"โฟกัส"},
+  {lt:"A", lb:"A ประเมิน"},
+  {lt:"I", lb:"I กิจกรรม"},
+  {lt:"E", lb:"E ประเมินผล"},
+  {lt:"ic-user", lb:"ผู้บันทึก"},
+  {lt:"ic-copy", lb:"คัดลอก"}
+];
+const NODE_C = ["#D4415B","#B34A78","#8F5494","#6B5DB0","#4865C6","#2E6BD8"];
+const SEC = {
+  A:{t:"A การประเมิน", p:"เลือกสิ่งที่ประเมินพบ ผลแล็บ CXR EKG แล้วกรอกค่าจริงในช่อง เพิ่มรายการเองได้ที่ท้ายแต่ละโฟกัส"},
+  I:{t:"I กิจกรรมการพยาบาล", p:"เลือกสิ่งที่ทำจริง กรอก HD prescription ยา และค่าที่ตั้ง เพิ่มรายการเองได้"},
+  E:{t:"E การประเมินผล", p:"เลือกผลลัพธ์ที่วัดได้หลังให้การพยาบาล กรอกค่าจริง เพิ่มรายการเองได้"}
+};
+
+/* ===================== ไอคอน ===================== */
+const IC = {
+  hd:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2.5" width="8" height="19" rx="3"/><path d="M8 7h8M8 17h8M10.7 9.5v5M13.3 9.5v5M16 5h3.5M4.5 19H8"/></svg>',
+  on:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l7-7"/><path d="M10 14l3-3M13 11l2-6M13 11l6-2"/><path d="M18 15v6M15 18h6"/></svg>',
+  off:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l7-7"/><path d="M10 14l3-3M13 11l2-6M13 11l6-2"/><path d="M15 18h6"/></svg>',
+  rrt:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3c-3.7 0-6.2 3-6.2 6.8 0 1.3.6 2.1 1.4 2.6.9.6.9 1.6 0 2.2-.8.5-1.4 1.3-1.4 2.6C8.8 19 10.3 21 13 21c4.2 0 7-4.2 7-9.6C20 6.4 18.2 3 15 3z"/><path d="M10.2 12H6.5a2 2 0 0 0-2 2v7"/></svg>',
+  logo:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19V5h3l3 5 3-5h3v14"/></svg>',
+  "ic-user":'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  "ic-copy":'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>',
+  home:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
+  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  next:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  clip:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="4" width="13" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M9 13l2 2 4-4.5"/></svg>',
+  ext:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  award:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M9.8 9.2l1.5 1.5 3-3"/><path d="M8.6 13.6L7.2 21l4.8-2.6 4.8 2.6-1.4-7.4"/></svg>',
+  bell:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+  c1:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>',
+  c2:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.5 6.5l1.3 1.3 2.4-2.6M3.5 12l1.3 1.3 2.4-2.6M3.5 17.5l1.3 1.3 2.4-2.6"/></svg>',
+  c3:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5l1.9 4.6 4.6 1.9-4.6 1.9L11 16.5l-1.9-4.6L4.5 10l4.6-1.9z"/><path d="M18.5 14.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg>',
+  c4:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.2c0 4.6-3.1 8.3-7.5 9.8-4.4-1.5-7.5-5.2-7.5-9.8V6z"/><path d="M8.8 12l2.2 2.2 4.3-4.6"/></svg>'
+};
+
+/* ===================== ที่เก็บในเครื่อง ===================== */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ===================== สถานะ ===================== */
+const state = {
+  cat:null, step:0, sel:[], customN:0,
+  signers: store.get("nn.signers", []),
+  positions: Array.from(new Set(DEFAULT_POS.concat(store.get("nn.positions", [])))),
+  signerIdx: -1,
+  live:true, mtime:"",
+  editing:false, edited:null
+};
+/* ใส่รายชื่อเริ่มต้นครั้งแรกครั้งเดียว ลบหรือเปลี่ยนภายหลังได้ */
+if(!store.get("nn.seeded", false)){
+  DEFAULT_SIGNERS.forEach(d => { if(!state.signers.some(s => s.name === d.name)) state.signers.push(d); });
+  store.set("nn.signers", state.signers); store.set("nn.seeded", true);
+}
+/* ดึงผู้บันทึกคนล่าสุดขึ้นมาเป็นคนแรกและเลือกไว้ให้ */
+(function(){
+  const last = store.get("nn.last", null);
+  const i = last ? state.signers.findIndex(s => s.name === last.name && s.pos === last.pos) : -1;
+  if(i > 0){ const [s] = state.signers.splice(i, 1); state.signers.unshift(s); store.set("nn.signers", state.signers); }
+  state.signerIdx = state.signers.length ? 0 : -1;
+})();
+function rememberSigner(){
+  const s = state.signers[state.signerIdx];
+  store.set("nn.last", s ? {name:s.name, pos:s.pos} : null);
+}
+
+/* ===================== ตัวช่วย ===================== */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PC = new Map();
+function parse(t){
+  if(PC.has(t)) return PC.get(t);
+  const out = []; const re = /\{([^{}]*)\}/g; let last = 0, m;
+  while((m = re.exec(t))){
+    if(m.index > last) out.push({k:"t", s:t.slice(last, m.index)});
+    const b = m[1];
+    if(b.startsWith("+")){
+      const inner = b.slice(1);
+      const pre = (inner.match(/^[,;]\s*/) || [""])[0];
+      out.push({k:"g", pre, segs: inner.slice(pre.length).split("#")});
+    }
+    else if(b.includes("|")) out.push({k:"s", o:b.split("|")});
+    else if(b.startsWith("?")) out.push({k:"i", ph:b.slice(1) || "เพิ่มเติม", opt:true});
+    else if(b === "_") out.push({k:"i", ph:"ระบุ", free:true});
+    else out.push({k:"i", ph:b});
+    last = re.lastIndex;
+  }
+  if(last < t.length) out.push({k:"t", s:t.slice(last)});
+  PC.set(t, out); return out;
+}
+function resolve(raw){ return raw[0] === "@" ? L[raw.slice(1)] : raw; }
+function mkItem(raw){
+  const tpl = resolve(raw);
+  return {tpl, on:false, v: parse(tpl).filter(p => p.k !== "t").map(p =>
+    p.k === "s" ? p.o[0] : p.k === "g" ? {on:false, v: p.segs.filter((_, j) => j % 2).map(() => "")} : "")};
+}
+function mkFocus(key, f, src){
+  return {key, f, A:src.A.map(mkItem), I:src.I.map(mkItem), E:src.E.map(mkItem)};
+}
+function itemText(it){
+  if(it.custom) return it.text.trim();
+  let i = 0, s = "";
+  for(const p of parse(it.tpl)){
+    if(p.k === "t"){ s += p.s; continue; }
+    if(p.k === "g"){
+      const g = it.v[i++];
+      if(g && g.on){
+        s += p.pre;
+        p.segs.forEach((seg, j) => { if(j % 2){ const gv = String(g.v[(j - 1) / 2] || "").trim(); s += gv || BLANK; } else s += seg; });
+      }
+      continue;
+    }
+    const v = String(it.v[i++] ?? "").trim();
+    if(p.k === "s") s += v;
+    else if(v) s += v;
+    else if(!p.opt) s += BLANK;
+  }
+  return s.replace(/\s+/g, " ").replace(/\(\s*\)/g, "").replace(/\s+([,)])/g, "$1").trim();
+}
+function secText(items){ return items.filter(it => it.on).map(itemText).filter(Boolean).join(" "); }
+const pad = n => String(n).padStart(2, "0");
+function fmtTH(d){ return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()+543} ${pad(d.getHours())}:${pad(d.getMinutes())} น.`; }
+function longTH(d){
+  let s = d.toLocaleDateString("th-TH", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  if(!/25\d\d/.test(s)) s = s.replace(/(\d{4})/, y => +y + 543);
+  return s;
+}
+function noteTime(){
+  if(!state.live && state.mtime){ const d = new Date(state.mtime); if(!isNaN(d)) return d; }
+  return new Date();
+}
+function signer(){ return state.signers[state.signerIdx] || null; }
+function sigLine(){
+  const s = signer();
+  return (s ? `${s.name} ${s.pos} / ` : "") + fmtTH(noteTime());
+}
+function buildText(){
+  const blocks = state.sel.map(fc => {
+    const lines = [`Focus: ${fc.f}`];
+    for(const k of ["A","I","E"]){ const t = secText(fc[k]); if(t) lines.push(`${k}: ${t}`); }
+    return lines.join("\n");
+  });
+  return blocks.join("\n\n") + "\n\n" + sigLine();
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ===================== แสดงผล ===================== */
+const app = document.getElementById("app");
+function render(){
+  document.body.dataset.cat = state.cat || "";
+  app.innerHTML = state.cat ? viewWizard() : viewHome();
+  if(state.cat) window.scrollTo({top:0});
+}
+
+function viewHome(){
+  const now = new Date();
+  const cats = Object.entries(CATS).map(([k, c]) => `
+    <button class="cat glass" style="--c:${c.c}" data-act="cat" data-k="${k}">
+      <span class="ic">${IC[c.icon]}</span>
+      <span class="ab">${esc(c.ab)}</span>
+      <span class="th">${esc(c.th)}</span>
+      <span class="ds">${esc(c.ds)}</span>
+      <span class="ct">${c.probs.length} โฟกัส</span>
+    </button>`).join("");
+  return `<div class="wrap">
+    <div class="top">
+      <div class="brand"><span class="logo">${IC.logo}</span><span>Nurse Note ไตเทียม<small>Focus Charting แบบ A I E</small></span></div>
+      <a class="link4c" href="${FORM_URL}" target="_blank" rel="noopener" title="${esc(FORM_TITLE)}">${IC.clip}<span class="full">แบบประเมินคุณภาพบันทึก 4C</span><span class="short">ประเมิน 4C</span>${IC.ext}</a>
+    </div>
+    <section class="hero">
+      <span class="today glass">${esc(longTH(now))} <b data-clock="t">${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}</b></span>
+      <h1>Smart Nurse Note</h1>
+    </section>
+    <div class="cats">${cats}</div>
+    ${viewChecklist()}
+    <p class="note-foot">ตัวเลขจางในช่องกรอกเป็นเพียงตัวอย่าง ต้องกรอกค่าจริงของผู้ป่วยทุกครั้ง ช่องที่ยังไม่ได้กรอกจะแสดงเป็น … ในข้อความ ชื่อและตำแหน่งผู้บันทึกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น</p>
+  </div>`;
+}
+
+function viewCriteria(){
+  const sc = [["2","s2","มีข้อมูลครบถ้วน สมบูรณ์"],["1","s1","มีข้อมูลไม่ครบถ้วน หรือไม่สมบูรณ์"],["0","s0","ไม่มีข้อมูล"],["NA","sna","ข้อมูลไม่จำเป็น ไม่นำมาคิดคะแนน"]]
+    .map(([n, c, t]) => `<li class="sc"><b class="${c}">${n}</b><span>${t}</span></li>`).join("");
+  return `<div class="crit glass">
+    <div class="crit-h"><span class="crit-ic">${IC.award}</span><div><h2>เกณฑ์การประเมินคุณภาพบันทึก 4C</h2><p>19 ข้อ ข้อละ 2 คะแนน คะแนนเต็ม 38 คะแนน</p></div></div>
+    <div class="crit-grid">
+      <div><div class="lbl2">คะแนนแต่ละข้อ</div><ul class="scores">${sc}</ul></div>
+      <div>
+        <div class="lbl2">การแปลผล คิดเป็นร้อยละของคะแนนที่ประเมินได้</div>
+        <div class="band" aria-hidden="true"><span class="b-r" style="flex:60"></span><span class="b-a" style="flex:20"></span><span class="b-g" style="flex:20"></span></div>
+        <div class="ticks" aria-hidden="true"><span style="left:0">0</span><span style="left:60%">60</span><span style="left:80%">80</span><span style="left:100%">100</span></div>
+        <ul class="legend">
+          <li><i class="b-g"></i><b>80% ขึ้นไป</b> ดีเยี่ยม</li>
+          <li><i class="b-a"></i><b>60–79%</b> ผ่านเกณฑ์ ควรพัฒนาต่อเนื่อง</li>
+          <li><i class="b-r"></i><b>ต่ำกว่า 60%</b> ต้องพัฒนา</li>
+        </ul>
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewChecklist(){
+  let no = 0;
+  const cards = C4.map(g => {
+    const items = g.items.map(([t, d]) => `<li><span class="no">${++no}</span><div><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ""}</div></li>`).join("");
+    return `<div class="cc glass" style="--k:var(--${g.k})">
+      <div class="cc-h"><span class="cc-ic">${IC[g.icon]}</span><div><span class="cc-tag">${g.c}</span><h3>${esc(g.th)} <small>${g.en}</small></h3></div><span class="cc-n">${g.items.length} ข้อ</span></div>
+      <ul class="cc-list">${items}</ul>
+    </div>`;
+  }).join("");
+  return `<section class="ck" aria-labelledby="ck-h">
+    <div class="alert glass" role="note">
+      <span class="bell">${IC.bell}<i class="dot"></i></span>
+      <div><b id="ck-h">สิ่งที่ผู้ตรวจดูในบันทึกทางการพยาบาล</b><span>ตรวจให้ครบ 4C ทั้ง 19 ข้อก่อนวางบันทึกใน EMR ข้อที่ข้อมูลครบถ้วนสมบูรณ์จะได้ 2 คะแนน</span></div>
+      <a class="btn sm" href="${FORM_URL}" target="_blank" rel="noopener">เปิดแบบประเมิน${IC.ext}</a>
+    </div>
+    ${viewCriteria()}
+    <div class="ck-grid">${cards}</div>
+  </section>`;
+}
+
+function viewStepper(){
+  const rest = 100 - state.step / (STEPS.length - 1) * 100;
+  const nodes = STEPS.map((s, i) => {
+    const cls = i < state.step ? "done" : i === state.step ? "cur" : "";
+    const can = i < state.step || (i > state.step && state.sel.length && i <= 5);
+    const inner = s.lt.startsWith("ic-") ? IC[s.lt] : s.lt;
+    return `<li><button class="node ${cls}" style="--nc:${NODE_C[i]}" ${can ? `data-act="go" data-n="${i}"` : 'tabindex="-1"'} aria-label="${esc(s.lb)}" ${i === state.step ? 'aria-current="step"' : ""}><span class="dot">${inner}</span><span class="lb">${esc(s.lb)}</span></button></li>`;
+  }).join("");
+  return `<nav class="line glass" aria-label="ขั้นตอน"><div class="tube"><div class="flow" style="--rest:${rest}%"></div></div><ol class="nodes">${nodes}</ol></nav>`;
+}
+
+function viewWizard(){
+  const c = CATS[state.cat];
+  let body = "";
+  if(state.step === 0) body = viewFoci();
+  else if(state.step <= 3) body = viewSec(["A","I","E"][state.step - 1]);
+  else if(state.step === 4) body = viewSigner();
+  else body = viewSummary();
+
+  const nextLb = ["ถัดไป: A ประเมิน","ถัดไป: I กิจกรรม","ถัดไป: E ประเมินผล","ถัดไป: ผู้บันทึก","ถัดไป: ตรวจข้อความ","คัดลอกข้อความ"][state.step];
+  const mid = state.sel.length ? `${esc(c.ab)} เลือก ${state.sel.length} โฟกัส` : "ยังไม่ได้เลือกโฟกัส";
+  return `<div class="wrap">
+    <div class="top">
+      <div class="brand"><span class="logo">${IC.logo}</span><span>Nurse Note ไตเทียม<small>${esc(c.ab)} ${esc(c.th)}</small></span></div>
+      <div class="top-actions"><button class="btn sm ghost" data-act="home" aria-label="กลับหน้าแรก">${IC.home}<span>หน้าแรก</span></button></div>
+    </div>
+    ${viewStepper()}
+    <main id="main">${body}</main>
+  </div>
+  <div class="bar"><div class="bar-in">
+    <button class="btn ghost" data-act="back">${IC.back}${state.step === 0 ? "หน้าแรก" : "ย้อนกลับ"}</button>
+    <span class="mid">${mid}</span>
+    <button class="btn primary" data-act="${state.step === 5 ? "copy" : "next"}" ${state.step === 0 && !state.sel.length ? "disabled" : ""}>${state.step === 5 ? IC["ic-copy"] : ""}${nextLb}${state.step < 5 ? IC.next : ""}</button>
+  </div></div>`;
+}
+
+function viewFoci(){
+  const c = CATS[state.cat];
+  let g = null, html = "";
+  c.probs.forEach((p, i) => {
+    if(!c.flat && p.g !== g){ g = p.g; html += `<div class="grp">${esc(g)}</div>`; }
+    const key = state.cat + "-" + i;
+    const idx = state.sel.findIndex(s => s.key === key);
+    html += `<button class="fopt ${idx > -1 ? "on" : ""}" data-act="pick" data-p="${i}" aria-pressed="${idx > -1}"><span class="badge">${idx > -1 ? idx + 1 : ""}</span><span>${esc(p.f)}</span></button>`;
+  });
+  const customs = state.sel.filter(s => s.key.startsWith("c-"));
+  if(customs.length){
+    html += `<div class="grp">โฟกัสที่เพิ่มเอง</div>`;
+    customs.forEach(s => {
+      const idx = state.sel.indexOf(s);
+      html += `<div class="fopt on" style="cursor:default"><span class="badge">${idx + 1}</span><span style="flex:1">${esc(s.f)}</span><button class="x" data-act="delfocus" data-key="${esc(s.key)}" aria-label="ลบโฟกัสนี้">×</button></div>`;
+    });
+  }
+  return `<section class="panel glass">
+    <div class="head"><span class="letter">F</span><div><h2>เลือกโฟกัส</h2><p>เลือกได้หลายข้อ ลำดับตัวเลขคือลำดับที่จะเรียงในบันทึก</p></div></div>
+    ${html}
+    <div class="grp">เพิ่มโฟกัสเอง</div>
+    <div class="addrow"><input class="txt" id="cfocus" placeholder="พิมพ์ปัญหา เนื่องจาก สาเหตุ" aria-label="โฟกัสที่เพิ่มเอง"><button class="btn" data-act="addfocus">เพิ่มโฟกัส</button></div>
+  </section>`;
+}
+
+function itemHTML(it, f, s, i){
+  const ds = `data-f="${f}" data-s="${s}" data-i="${i}"`;
+  let inner = "";
+  if(it.custom){
+    inner = `<input class="fld wide" ${ds} data-ct value="${esc(it.text)}" aria-label="ข้อความที่เพิ่มเอง">`;
+  } else {
+    let k = 0;
+    for(const p of parse(it.tpl)){
+      if(p.k === "t"){ inner += esc(p.s); continue; }
+      const val = it.v[k] ?? "";
+      if(p.k === "g"){
+        let h = ` <span class="tog${val.on ? " on" : ""}"><label class="tgl"><input type="checkbox" class="tg" ${ds} data-k="${k}" ${val.on ? "checked" : ""}>${esc(p.segs[0].trim())}</label>`;
+        p.segs.slice(1).forEach((seg, j) => {
+          if(j % 2 === 0){
+            const sub = j / 2, sv = val.v[sub] || "";
+            const n = Math.max(seg.length, sv.length, 2);
+            h += ` <input class="fld" ${ds} data-k="${k}" data-sub="${sub}" value="${esc(sv)}" placeholder="${esc(seg)}" data-w="${seg.length}" style="width:calc(${n}ch + 18px)" aria-label="${esc(p.segs[0].trim())}">`;
+          } else h += esc(seg);
+        });
+        inner += h + "</span>"; k++; continue;
+      }
+      if(p.k === "s"){
+        inner += `<select class="fld" ${ds} data-k="${k}" aria-label="ตัวเลือก">${p.o.map(o => `<option value="${esc(o)}"${o === val ? " selected" : ""}>${o === "" ? "—" : esc(o)}</option>`).join("")}</select>`;
+      } else {
+        const n = Math.max(p.free ? 9 : p.ph.length, String(val).length, 2);
+        const im = /^[\d.,]+$/.test(p.ph) ? ' inputmode="decimal"' : "";
+        inner += `<input class="fld${p.opt ? " opt" : ""}" ${ds} data-k="${k}" value="${esc(val)}" placeholder="${esc(p.ph)}" data-w="${p.free ? 9 : p.ph.length}" style="width:calc(${n}ch + 18px)"${im} aria-label="${esc(p.ph)}">`;
+      }
+      k++;
+    }
+  }
+  return `<div class="item${it.on ? " on" : ""}" ${ds} data-item>
+    <input type="checkbox" class="cb" ${ds} ${it.on ? "checked" : ""} aria-label="เลือกรายการนี้">
+    <div class="tpl">${inner}</div>
+    ${it.custom ? `<button class="x" data-act="delc" ${ds} aria-label="ลบรายการนี้">×</button>` : ""}
+  </div>`;
+}
+
+function viewSec(s){
+  const secs = state.sel.map((fc, f) => {
+    const items = fc[s].map((it, i) => itemHTML(it, f, s, i)).join("");
+    const n = fc[s].filter(x => x.on).length;
+    return `<div class="fsec">
+      <div class="fhead"><span class="fnum">Focus ${f + 1}</span><span class="ftext">${esc(fc.f)}</span><span class="count" data-count="${f}">${n ? "เลือก " + n : ""}</span></div>
+      ${items || `<div class="empty-sec">ยังไม่มีรายการ พิมพ์เพิ่มเองด้านล่าง</div>`}
+      <div class="addrow"><input class="txt" id="ci-${f}-${s}" data-addc="${f}" data-s="${s}" placeholder="พิมพ์รายการ ${s} เพิ่มเอง" aria-label="เพิ่มรายการเอง"><button class="btn" data-act="addc" data-f="${f}" data-s="${s}">เพิ่ม</button></div>
+    </div>`;
+  }).join("");
+  return `<section class="panel glass">
+    <div class="head"><span class="letter">${s}</span><div><h2>${SEC[s].t}</h2><p>${SEC[s].p}</p></div></div>
+    ${secs}
+  </section>`;
+}
+
+function viewSigner(){
+  const list = state.signers.length ? state.signers.map((p, i) => `
+    <div class="signer ${i === state.signerIdx ? "on" : ""}" data-act="signer" data-n="${i}" role="radio" aria-checked="${i === state.signerIdx}" tabindex="0">
+      <span class="av">${esc((p.name.replace(/^(พว\.|พ\.ว\.|น\.ส\.|นส\.|นางสาว|นาง|นาย)\s*/, "").trim()[0] || "?"))}</span>
+      <span><span class="nm">${esc(p.name)}</span><br><span class="ps">${esc(p.pos)}</span></span>
+      <button class="x" data-act="delsigner" data-n="${i}" aria-label="ลบชื่อนี้">×</button>
+    </div>`).join("") : `<div class="empty-sec">ยังไม่มีรายชื่อ เพิ่มชื่อและตำแหน่งด้านล่าง ระบบจะจำไว้ใช้ครั้งต่อไป</div>`;
+  const opts = state.positions.map(p => `<option>${esc(p)}</option>`).join("");
+  const now = noteTime();
+  return `<section class="panel glass">
+    <div class="head"><span class="letter">${IC["ic-user"].replace('width="16" height="16"','width="24" height="24"')}</span><div><h2>ผู้บันทึกและเวลา</h2><p>เลือกชื่อผู้บันทึก หรือเพิ่มชื่อใหม่ ชื่อจะถูกจำไว้ในเครื่องนี้</p></div></div>
+    <div class="two">
+      <div class="card">
+        <h3>รายชื่อผู้บันทึก</h3>
+        <div role="radiogroup" aria-label="รายชื่อผู้บันทึก">${list}</div>
+        <div class="stack" style="margin-top:14px">
+          <span class="lbl">เพิ่มชื่อใหม่</span>
+          <input class="txt" id="sname" placeholder="ชื่อ นามสกุล" aria-label="ชื่อ นามสกุล">
+          <select class="txt" id="spos" aria-label="ตำแหน่ง">${opts}</select>
+          <div class="addrow" style="margin-top:0"><input class="txt" id="newpos" placeholder="เพิ่มตำแหน่งอื่น" aria-label="เพิ่มตำแหน่งอื่น"><button class="btn sm" data-act="addpos">เพิ่มตำแหน่ง</button></div>
+          <button class="btn primary" data-act="savesigner">บันทึกชื่อนี้</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>เวลาที่บันทึก</h3>
+        <div class="clock"><span data-clock="note">${fmtTH(now)}</span><small>${state.live ? "เวลาปัจจุบัน เดินตามนาฬิกาจริง" : "เวลาที่กำหนดเอง"}</small></div>
+        <label class="switch"><input type="checkbox" id="live" ${state.live ? "checked" : ""}> ใช้เวลาปัจจุบัน</label>
+        <div id="mwrap" style="margin-top:12px;${state.live ? "display:none" : ""}">
+          <input class="txt" type="datetime-local" id="mtime" value="${esc(state.mtime)}" aria-label="กำหนดเวลาเอง" style="width:100%">
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function hiBlank(s){ return esc(s).split(BLANK).join(`<mark>${BLANK}</mark>`); }
+function viewSummary(){
+  let blanks = 0; const warns = [];
+  const blocks = state.sel.map((fc, f) => {
+    const rows = ["A","I","E"].map(k => {
+      const t = secText(fc[k]);
+      if(!t){ warns.push(`Focus ${f + 1} ยังไม่ได้เลือกรายการ ${k}`); return `<div class="row none"><span class="k">${k}</span><span>ยังไม่ได้เลือก</span></div>`; }
+      blanks += t.split(BLANK).length - 1;
+      return `<div class="row"><span class="k">${k}</span><span>${hiBlank(t)}</span></div>`;
+    }).join("");
+    return `<div class="fb"><div class="fl"><span class="ftag">Focus</span><span class="ftx">${esc(fc.f)}</span></div>${rows}</div>`;
+  }).join("");
+  if(blanks) warns.unshift(`ยังมีช่องที่ไม่ได้กรอก ${blanks} ช่อง แสดงเป็น … ในข้อความ`);
+  if(!signer()) warns.push("ยังไม่ได้เลือกชื่อผู้บันทึก");
+  const s = signer();
+  const warnHTML = warns.length ? `<div class="warn"><span>⚠</span><span>${warns.map(esc).join("<br>")}</span></div>` : "";
+  const sig = `<div class="sig">${s ? `<span>${esc(s.name)} ${esc(s.pos)}</span><span class="t">/</span>` : ""}<span class="t" data-clock="sig">${fmtTH(noteTime())}</span></div>`;
+  const content = state.editing
+    ? `<textarea class="txt" id="edit" aria-label="ข้อความที่จะคัดลอก">${esc(state.edited ?? buildText())}</textarea>`
+    : `<div class="paper">${blocks}${sig}</div>`;
+  return `<section class="panel glass">
+    <div class="head"><span class="letter">${IC["ic-copy"].replace('width="16" height="16"','width="24" height="24"')}</span><div><h2>ข้อความ Nurse note</h2><p>ตรวจทานแล้วกดคัดลอก นำไปวางในช่อง Nurse note ของ EMR</p></div></div>
+    ${warnHTML}
+    ${content}
+    <div class="tools">
+      <button class="btn primary" data-act="copy">${IC["ic-copy"]}คัดลอกข้อความ</button>
+      ${state.editing
+        ? `<button class="btn" data-act="view">ดูแบบจัดรูปแบบ</button><button class="btn ghost" data-act="resetedit">ล้างการแก้ไข</button>`
+        : `<button class="btn" data-act="edit">แก้ไขข้อความก่อนคัดลอก</button>`}
+      <button class="btn ghost" data-act="new">เริ่มบันทึกใหม่</button>
+    </div>
+  </section>`;
+}
+
+/* ===================== การทำงาน ===================== */
+function itemOf(el){ const d = el.dataset; return state.sel[+d.f][d.s][+d.i]; }
+function setOn(row, it, on){
+  it.on = on;
+  row.classList.toggle("on", on);
+  const cb = row.querySelector(".cb"); if(cb) cb.checked = on;
+  const f = row.dataset.f, s = row.dataset.s;
+  const n = state.sel[+f][s].filter(x => x.on).length;
+  const c = document.querySelector(`[data-count="${f}"]`); if(c) c.textContent = n ? "เลือก " + n : "";
+}
+function hasData(){ return state.sel.some(fc => ["A","I","E"].some(k => fc[k].some(it => it.on))); }
+function goHome(){
+  if(hasData() && !confirm("ข้อมูลที่กรอกไว้จะหายไป กลับหน้าแรกหรือไม่")) return;
+  state.cat = null; state.sel = []; state.step = 0; state.editing = false; state.edited = null;
+  render();
+}
+function go(n){
+  if(n > 0 && !state.sel.length){ toast("เลือกโฟกัสอย่างน้อย 1 ข้อก่อน"); return; }
+  state.step = Math.max(0, Math.min(5, n));
+  if(state.step !== 5){ state.editing = false; state.edited = null; }
+  render();
+}
+async function copyText(){
+  const text = (state.editing && state.edited != null) ? state.edited : buildText();
+  let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove();
+  }
+  toast(ok ? "คัดลอกแล้ว วางในช่อง Nurse note ของ EMR ได้เลย" : "คัดลอกไม่สำเร็จ กดแก้ไขข้อความแล้วเลือกคัดลอกเอง");
+}
+function addCustom(f, s){
+  const inp = document.getElementById(`ci-${f}-${s}`);
+  const v = inp ? inp.value.trim() : "";
+  if(!v){ if(inp) inp.focus(); return; }
+  state.sel[f][s].push({custom:true, text:v, on:true});
+  render();
+  const again = document.getElementById(`ci-${f}-${s}`); if(again){ again.scrollIntoView({block:"center"}); again.focus(); }
+}
+function addFocus(){
+  const inp = document.getElementById("cfocus");
+  const v = inp.value.trim();
+  if(!v){ inp.focus(); return; }
+  state.sel.push(mkFocus("c-" + (++state.customN), v, CUSTOM_TPL));
+  render();
+}
+function saveSigner(){
+  const name = document.getElementById("sname").value.trim();
+  const pos = document.getElementById("spos").value;
+  if(!name){ toast("พิมพ์ชื่อผู้บันทึกก่อน"); document.getElementById("sname").focus(); return; }
+  const ex = state.signers.findIndex(p => p.name === name && p.pos === pos);
+  if(ex > -1) state.signerIdx = ex;
+  else { state.signers.push({name, pos}); state.signerIdx = state.signers.length - 1; }
+  store.set("nn.signers", state.signers); rememberSigner();
+  render(); toast("บันทึกชื่อแล้ว ครั้งต่อไปเลือกได้ทันที");
+}
+function addPos(){
+  const inp = document.getElementById("newpos"); const v = inp.value.trim();
+  if(!v){ inp.focus(); return; }
+  if(!state.positions.includes(v)){ state.positions.push(v); store.set("nn.positions", state.positions.filter(p => !DEFAULT_POS.includes(p))); }
+  const name = document.getElementById("sname").value;
+  render();
+  document.getElementById("sname").value = name;
+  document.getElementById("spos").value = v;
+  toast("เพิ่มตำแหน่งแล้ว");
+}
+
+app.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]");
+  if(a){
+    const act = a.dataset.act;
+    if(act === "delsigner") e.stopPropagation();
+    switch(act){
+      case "cat": state.cat = a.dataset.k; state.step = 0; state.sel = []; render(); return;
+      case "home": goHome(); return;
+      case "back": state.step === 0 ? goHome() : go(state.step - 1); return;
+      case "next": go(state.step + 1); return;
+      case "go": go(+a.dataset.n); return;
+      case "pick": {
+        const i = +a.dataset.p, key = state.cat + "-" + i;
+        const idx = state.sel.findIndex(s => s.key === key);
+        if(idx > -1){
+          const fc = state.sel[idx];
+          if(["A","I","E"].some(k => fc[k].some(it => it.on)) && !confirm("ยกเลิกโฟกัสนี้ ข้อมูล A I E ที่กรอกไว้จะหายไป")) return;
+          state.sel.splice(idx, 1);
+        } else state.sel.push(mkFocus(key, CATS[state.cat].probs[i].f, CATS[state.cat].probs[i]));
+        render(); return;
+      }
+      case "addfocus": addFocus(); return;
+      case "delfocus": state.sel = state.sel.filter(s => s.key !== a.dataset.key); render(); return;
+      case "addc": addCustom(+a.dataset.f, a.dataset.s); return;
+      case "delc": { const d = a.dataset; state.sel[+d.f][d.s].splice(+d.i, 1); render(); return; }
+      case "signer": state.signerIdx = +a.dataset.n; rememberSigner(); render(); return;
+      case "delsigner": {
+        const n = +a.dataset.n, p = state.signers[n];
+        if(!confirm(`ลบ ${p.name} ออกจากรายชื่อในเครื่องนี้หรือไม่`)) return;
+        state.signers.splice(n, 1);
+        if(state.signerIdx === n) state.signerIdx = state.signers.length ? 0 : -1;
+        else if(state.signerIdx > n) state.signerIdx--;
+        store.set("nn.signers", state.signers); rememberSigner();
+        render(); return;
+      }
+      case "savesigner": saveSigner(); return;
+      case "addpos": addPos(); return;
+      case "copy": copyText(); return;
+      case "edit": state.editing = true; if(state.edited == null) state.edited = buildText(); render(); return;
+      case "view": state.editing = false; render(); return;
+      case "resetedit": state.edited = buildText(); render(); return;
+      case "new": state.sel = []; state.step = 0; state.editing = false; state.edited = null; render(); return;
+    }
+    return;
+  }
+  const row = e.target.closest("[data-item]");
+  if(row && !e.target.closest("input,select,textarea,button,label")){
+    const it = itemOf(row); setOn(row, it, !it.on);
+  }
+});
+
+app.addEventListener("change", e => {
+  const t = e.target;
+  if(t.classList.contains("tg")){
+    const it = itemOf(t); it.v[+t.dataset.k].on = t.checked;
+    t.closest(".tog").classList.toggle("on", t.checked);
+    if(t.checked) setOn(t.closest("[data-item]"), it, true);
+    return;
+  }
+  if(t.classList.contains("cb")){ const row = t.closest("[data-item]"); setOn(row, itemOf(row), t.checked); return; }
+  if(t.matches("select.fld")){ const it = itemOf(t); it.v[+t.dataset.k] = t.value; setOn(t.closest("[data-item]"), it, true); return; }
+  if(t.id === "live"){ state.live = t.checked; if(!state.live && !state.mtime){ const d = new Date(); state.mtime = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; } render(); return; }
+  if(t.id === "mtime"){ state.mtime = t.value; tick(); return; }
+});
+
+app.addEventListener("input", e => {
+  const t = e.target;
+  if(t.matches("input.fld")){
+    const it = itemOf(t);
+    if(t.dataset.sub !== undefined){
+      const g = it.v[+t.dataset.k]; g.v[+t.dataset.sub] = t.value;
+      t.style.width = `calc(${Math.max(+t.dataset.w || 2, t.value.length, 2)}ch + 18px)`;
+      if(t.value.trim() && !g.on){ g.on = true; const tog = t.closest(".tog"); tog.classList.add("on"); tog.querySelector(".tg").checked = true; }
+      if(t.value.trim() && !it.on) setOn(t.closest("[data-item]"), it, true);
+      return;
+    }
+    if(t.hasAttribute("data-ct")) it.text = t.value;
+    else {
+      it.v[+t.dataset.k] = t.value;
+      const n = Math.max(+t.dataset.w || 2, t.value.length, 2);
+      t.style.width = `calc(${n}ch + 18px)`;
+    }
+    if(t.value.trim() && !it.on) setOn(t.closest("[data-item]"), it, true);
+    return;
+  }
+  if(t.id === "edit"){ state.edited = t.value; }
+});
+
+app.addEventListener("keydown", e => {
+  const t = e.target;
+  if(e.key === "Enter" && !e.isComposing){
+    if(t.dataset && t.dataset.addc !== undefined){ e.preventDefault(); addCustom(+t.dataset.addc, t.dataset.s); }
+    else if(t.id === "cfocus"){ e.preventDefault(); addFocus(); }
+    else if(t.id === "newpos"){ e.preventDefault(); addPos(); }
+    else if(t.id === "sname"){ e.preventDefault(); saveSigner(); }
+    else if(t.classList && t.classList.contains("signer")){ e.preventDefault(); t.click(); }
+  }
+  if(e.key === " " && t.classList && t.classList.contains("signer")){ e.preventDefault(); t.click(); }
+});
+
+function tick(){
+  const now = new Date();
+  document.querySelectorAll('[data-clock="t"]').forEach(el => el.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
+  document.querySelectorAll('[data-clock="note"],[data-clock="sig"]').forEach(el => el.textContent = fmtTH(noteTime()));
+}
+setInterval(tick, 1000);
+render();
+</script>
+</body>
+</html>
